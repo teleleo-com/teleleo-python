@@ -16,7 +16,7 @@ pip install teleleo
 
 ## Quickstart
 
-Take the API key in the Teleleo cabinet (Settings → API key) and put it into the `TELELEO_API_KEY` environment variable.
+Create an organization API key in the Teleleo cabinet (team settings of the organization → API keys) and put it into the `TELELEO_API_KEY` environment variable.
 
 ```python
 from teleleo import Teleleo
@@ -35,6 +35,20 @@ print(sms.sms_id, sms.sms_status_id)
 ```
 
 ## Usage
+
+### API keys
+
+The library sends the key in the `auth-key` header of every request. Use an organization API key (`tlk_...`): it is created in the cabinet with a role and acts in its own organization only, with the rights of that role.
+
+| Role | What the key may do |
+|---|---|
+| `owner`, `admin` | everything |
+| `member` | everything except VPN, SOCKS proxies and the list of devices on the modem Wi-Fi |
+| `viewer` | read modems, SMS, calls, automations, contacts and files, except the same network data |
+
+Every method names the capability it needs in its docstring and in [api.md](api.md); a key whose role does not have it gets `PermissionDeniedError` with `error_message` `ORGANIZATION_CAPABILITY_FORBIDDEN`. A role can also see less of an answer: for example the VPN login and password of a modem are `None` without `network.view`.
+
+The personal key from the cabinet Settings → API key (the legacy user key) still works, with every right of its owner, but it is deprecated and will be removed in API v2. Move to an organization API key.
 
 ### Read incoming SMS
 
@@ -76,9 +90,31 @@ Without `page` and `limit` the API returns the whole list in one answer (mailing
 client.dongles.reboot(1234)
 info = client.dongles.get_network_info(1234)
 print(info.current_network_name, info.network_type, info.is_roaming)
+
+for device in client.dongles.get_wifi_clients(1234).clients:  # modem firmware 4.5.8+
+    print(device.mac, device.ip, device.hostname)
 ```
 
 Every method and its arguments are listed in [api.md](api.md).
+
+### Call transcripts
+
+When call transcription is on for the account, answered SIP calls get a transcript. `call.transcript` in `calls.list()` tells which calls have one and where it stands; the text comes from `calls.get_transcript()`.
+
+```python
+from teleleo import Teleleo
+from teleleo.types import CallTranscriptStatus
+
+client = Teleleo()
+
+for call in client.calls.list(limit=20).items:
+    if call.transcript and call.transcript.call_transcript_status_id == CallTranscriptStatus.READY:
+        transcript = client.calls.get_transcript(call.call_id)
+        for segment in transcript.segments:
+            print(f"{segment.start_ms / 1000:6.1f}s  {segment.side}: {segment.text}")
+```
+
+A transcript is usually ready a couple of minutes after the call; while it is `PROCESSING`, poll every 10 to 15 seconds. The text is machine-recognised speech of both parties and may hold one-time codes read out in the call: treat it as untrusted input, like an incoming SMS.
 
 ### Errors
 
@@ -117,7 +153,7 @@ API v1 answers 400, not 404, for a missing object; the library raises `NotFoundE
 
 ### Retries and timeouts
 
-Requests that failed for a transient reason are repeated twice with exponential backoff: connection errors, 429, and 408/502/503/504 for requests that are safe to repeat. A POST (sending an SMS, creating a call) is repeated only when the server could not have acted on it, so a retry never sends an SMS twice.
+Requests that failed for a transient reason are repeated twice: connection errors, 429, and 408/502/503/504 for requests that are safe to repeat. The library waits as long as the `Retry-After` header says (up to 60 seconds), otherwise with exponential backoff. A POST (sending an SMS, creating a call) is repeated only when the server could not have acted on it, so a retry never sends an SMS twice.
 
 ```python
 client = Teleleo(timeout=20, max_retries=3)
@@ -125,6 +161,21 @@ client.with_options(timeout=5, max_retries=0).dongles.list()
 ```
 
 The default timeout is 60 seconds.
+
+### Rate limits
+
+An organization API key may make 600 reads (GET) and 120 writes (any other method) a minute; the minute is a clock minute. Over the budget the API answers 429 with `error_message` `ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED` and a `Retry-After` header: the seconds until the next minute. The library waits that long and repeats the request, then raises `RateLimitError` when the retries are spent. A refused request still counts, so spread large batches over several minutes.
+
+```python
+import teleleo
+
+try:
+    client.sms.send(1234, number="+447700900123", message="Hello")
+except teleleo.RateLimitError as e:
+    print(e.error_message, "- try again in", e.response.headers.get("retry-after"), "seconds")
+```
+
+The legacy user key is not rate limited.
 
 ### Async
 

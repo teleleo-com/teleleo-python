@@ -15,7 +15,7 @@ __all__ = ["Teleleo", "AsyncTeleleo"]
 
 _MISSING_KEY = (
     "The API key is not set: pass api_key to the client or set the TELELEO_API_KEY environment variable. "
-    "The key is in the Teleleo cabinet, Settings - API key."
+    "Create an organization API key in the Teleleo cabinet, in the team settings of the organization (API keys)."
 )
 
 
@@ -41,7 +41,8 @@ class Teleleo(SyncResources, SyncAPIClient):
             print(dongle.dongle_id, dongle.name)
 
     Args:
-        api_key: The API key from the Teleleo cabinet (Settings - API key). Defaults to ``TELELEO_API_KEY``.
+        api_key: An organization API key (``tlk_...``) from the Teleleo cabinet, team settings of the organization -
+            API keys. Defaults to ``TELELEO_API_KEY``. The legacy user key (Settings - API key) is deprecated.
         base_url: Defaults to ``TELELEO_BASE_URL``, then to ``https://app.teleleo.com/react_api``.
         timeout: Seconds or an ``httpx.Timeout``; 60 seconds by default.
         max_retries: How many times to repeat a request that failed for a transient reason; 2 by default.
