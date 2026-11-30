@@ -149,8 +149,8 @@ class DongleOnlineStatus(enum.IntEnum):
     """Updating"""
     REBOOTING = 7
     """
-    Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by PUT /dongle/{dongle_id}/setting/usb-
-    gateway when it sends the mode to the modem)
+    Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by PUT
+    /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem)
     """
 
 

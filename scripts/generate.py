@@ -197,7 +197,10 @@ def wrap(text: str, indent: str, width: int = 110) -> List[str]:
         if not para.strip():
             lines.append("")
             continue
-        lines.extend(textwrap.wrap(para, width=width, initial_indent=indent, subsequent_indent=indent) or [indent])
+        lines.extend(
+            textwrap.wrap(para, width=width, initial_indent=indent, subsequent_indent=indent, break_on_hyphens=False)
+            or [indent]
+        )
     return lines
 
 
@@ -753,7 +756,9 @@ def method_doc(op: Operation) -> List[str]:
     for a in op.args:
         if a.description:
             text = doc_text(a.description)
-            wrapped = textwrap.wrap(f"{a.name}: {text}", width=104, subsequent_indent="              ")
+            wrapped = textwrap.wrap(
+                f"{a.name}: {text}", width=104, subsequent_indent="              ", break_on_hyphens=False
+            )
             arg_lines += ["          " + w if i == 0 else "  " + w for i, w in enumerate(wrapped)]
     body = [doc_text(p) for p in parts]
     out = ['        """']

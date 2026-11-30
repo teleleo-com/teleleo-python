@@ -155,8 +155,8 @@ class MailingsResource(SyncAPIResource):
         Creates an SMS or call mailing. Use POST /mailing/sms or POST /mailing/call instead.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
@@ -271,8 +271,8 @@ class MailingsResource(SyncAPIResource):
         contact groups.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
@@ -364,8 +364,8 @@ class MailingsResource(SyncAPIResource):
           mailing_id: Identifier in the path
           mailing_type_id: 1: Simple (sent at once), 2: Delayed (sent at scheduled_at).
           mailing_status_id: 1: Draft, 2: Planned, 3: In process, 4: Ended, 5: Canceled.
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_UPDATE,
@@ -569,8 +569,8 @@ class AsyncMailingsResource(AsyncAPIResource):
         Creates an SMS or call mailing. Use POST /mailing/sms or POST /mailing/call instead.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
@@ -685,8 +685,8 @@ class AsyncMailingsResource(AsyncAPIResource):
         contact groups.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
@@ -778,8 +778,8 @@ class AsyncMailingsResource(AsyncAPIResource):
           mailing_id: Identifier in the path
           mailing_type_id: 1: Simple (sent at once), 2: Delayed (sent at scheduled_at).
           mailing_status_id: 1: Draft, 2: Planned, 3: In process, 4: Ended, 5: Canceled.
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_UPDATE,

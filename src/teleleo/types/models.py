@@ -507,8 +507,8 @@ class DongleDongleSetting(BaseModel):
 
     is_offline_notification_enabled: Optional[bool] = None
     """
-    Email the owner when the modem goes offline. Written via PUT /dongle/{dongle_id}/setting/offline-
-    notification.
+    Email the owner when the modem goes offline. Written via PUT
+    /dongle/{dongle_id}/setting/offline-notification.
     """
 
     is_usb_gateway_enabled: Optional[bool] = None

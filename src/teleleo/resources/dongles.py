@@ -718,8 +718,8 @@ class DonglesResource(SyncAPIResource):
 
         Args:
           dongle_id: Identifier in the path
-          from_: Samples taken after this moment (exclusive). `YYYY-MM-DD HH:MM:SS` in UTC or an RFC 3339 date-
-                time with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional
+          from_: Samples taken after this moment (exclusive). `YYYY-MM-DD HH:MM:SS` in UTC or an RFC 3339
+                date-time with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional
                 seconds allowed); any other value answers 400 PARSING_DATE_TIME_EXCEPTION.
           to: Samples taken before this moment (exclusive). `YYYY-MM-DD HH:MM:SS` in UTC or an RFC 3339 date-time
                 with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional seconds
@@ -1437,8 +1437,8 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Args:
           dongle_id: Identifier in the path
-          from_: Samples taken after this moment (exclusive). `YYYY-MM-DD HH:MM:SS` in UTC or an RFC 3339 date-
-                time with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional
+          from_: Samples taken after this moment (exclusive). `YYYY-MM-DD HH:MM:SS` in UTC or an RFC 3339
+                date-time with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional
                 seconds allowed); any other value answers 400 PARSING_DATE_TIME_EXCEPTION.
           to: Samples taken before this moment (exclusive). `YYYY-MM-DD HH:MM:SS` in UTC or an RFC 3339 date-time
                 with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional seconds
