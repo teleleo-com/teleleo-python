@@ -5,7 +5,18 @@ import datetime as dt
 import pytest
 
 from teleleo._models import parse_datetime
-from teleleo.types import DongleListItem, DongleOnlineErrorCode, Mailing, Sms, SmsStatus, SmsType
+from teleleo.types import (
+    Call,
+    CallTranscript,
+    CallTranscriptStatus,
+    DongleListItem,
+    DongleOnlineErrorCode,
+    DongleWifiClientList,
+    Mailing,
+    Sms,
+    SmsStatus,
+    SmsType,
+)
 
 UTC = dt.timezone.utc
 
@@ -69,3 +80,39 @@ def test_to_dict_keeps_answer_fields_only() -> None:
     sms = Sms.construct_from({"sms_id": 1, "created_at": "2026-11-09 12:42:00", "extra": True})
     assert sms.to_dict() == {"sms_id": 1, "created_at": "2026-11-09T12:42:00Z", "extra": True}
     assert '"sms_id": 1' in sms.to_json()
+
+
+def test_call_transcript() -> None:
+    call = Call.construct_from(
+        {"call_id": 1234, "transcript": {"call_transcript_id": 7, "call_transcript_status_id": 2}}
+    )
+    assert call.transcript is not None
+    assert call.transcript.call_transcript_status_id is CallTranscriptStatus.READY
+    assert Call.construct_from({"call_id": 1235}).transcript is None  # the key is absent for a call without one
+
+    transcript = CallTranscript.construct_from(
+        {
+            "call_transcript_id": 7,
+            "call_id": 1234,
+            "call_transcript_status_id": 2,
+            "language": "english",
+            "segments": [{"side": "peer", "start_ms": 1520, "end_ms": 4310, "text": "Hello"}],
+            "created_at": "2026-11-20 10:15:30",
+            "finished_at": "2026-11-20 10:17:02",
+        }
+    )
+    assert transcript.call_transcript_status_id is CallTranscriptStatus.READY
+    assert transcript.segments[0].side == "peer" and transcript.segments[0].text == "Hello"
+    assert transcript.finished_at == dt.datetime(2026, 11, 20, 10, 17, 2, tzinfo=UTC)
+
+
+def test_dongle_wifi_clients() -> None:
+    answer = DongleWifiClientList.construct_from(
+        {
+            "clients": [{"mac": "a4:5e:60:c2:11:07", "ip": None, "hostname": "Pixel-7", "connected_time": 754}],
+            "count": 1,
+            "updated_at": "2026-11-09 12:00:00",
+        }
+    )
+    assert answer.count == 1 and answer.clients[0].hostname == "Pixel-7" and answer.clients[0].ip is None
+    assert answer.updated_at == dt.datetime(2026, 11, 9, 12, tzinfo=UTC)

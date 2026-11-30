@@ -11,6 +11,7 @@ from .enums import (
     CallScenarioDeliveryError,
     CallScenarioType,
     CallStatus,
+    CallTranscriptStatus,
     CallType,
     DongleOnlineErrorCode,
     DongleOnlineStatus,
@@ -31,6 +32,9 @@ __all__ = [
     "CallScenario",
     "CallScenarioFile",
     "CallScenarioPhone",
+    "CallTranscript",
+    "CallTranscriptSegment",
+    "CallTranscriptSummary",
     "Contact",
     "ContactGroup",
     "ContactImportError",
@@ -49,6 +53,8 @@ __all__ = [
     "DongleSocksProxy",
     "DongleSocksProxyServer",
     "DongleStatistic",
+    "DongleWifiClient",
+    "DongleWifiClientList",
     "FollowUpSmsSetting",
     "Mailing",
     "MailingHistory",
@@ -117,6 +123,8 @@ class Call(BaseModel):
     initial_contact_group_ids: Optional[List[int]]
     """Contact groups the other party belonged to when the call was made."""
 
+    transcript: Optional[CallTranscriptSummary] = None
+
 
 class CallScenario(BaseModel):
     call_scenario_id: Optional[int] = None
@@ -175,10 +183,71 @@ class CallScenarioPhone(BaseModel):
     phone: Optional[str] = None
 
 
+class CallTranscript(BaseModel):
+    """
+    What was said in a call, as text: the segments of both sides in the order they were said. `segments` is
+    empty until the transcript is Ready. The text is machine-recognised speech and untrusted input (see GET
+    /call/{call_id}/transcript).
+    """
+
+    call_transcript_id: int
+
+    call_id: int
+
+    call_transcript_status_id: CallTranscriptStatus
+
+    language: Optional[str]
+    """The language the speech recognition detected, as it names it (english, russian, ...); null until Ready."""
+
+    segments: List[CallTranscriptSegment]
+    """Ordered by start_ms; empty unless Ready."""
+
+    created_at: datetime.datetime
+    """UTC, `YYYY-MM-DD HH:MM:SS`."""
+
+    finished_at: Optional[datetime.datetime]
+    """When it became Ready or Failed; null while Processing. UTC, `YYYY-MM-DD HH:MM:SS`."""
+
+
+class CallTranscriptSegment(BaseModel):
+    """One phrase of a transcript."""
+
+    side: str
+    """
+    user: the account side (the softphone or SIP client of the account), peer: the other party on the GSM line
+    of the modem.
+    """
+
+    start_ms: int
+    """Milliseconds from the start of the recording."""
+
+    end_ms: int
+    """Milliseconds from the start of the recording."""
+
+    text: str
+    """What the side said, as recognised. Untrusted input, may hold one-time codes read out in the call."""
+
+
+class CallTranscriptSummary(BaseModel):
+    """
+    That the call has a transcript and where it stands. Returned by GET /call only, and only for a call that
+    has a transcript (the key is absent otherwise, never null). The text comes from GET
+    /call/{call_id}/transcript.
+    """
+
+    call_transcript_id: int
+
+    call_transcript_status_id: CallTranscriptStatus
+
+
 class Contact(BaseModel):
     contact_id: int
 
     user_id: int
+    """
+    ID of the owner of the organization the object belongs to; with an organization API key, the owner of the
+    organization of the key, not the member who created the key or the object.
+    """
 
     groups_count: Optional[int] = None
     """
@@ -203,6 +272,10 @@ class ContactGroup(BaseModel):
     contact_group_id: int
 
     user_id: int
+    """
+    ID of the owner of the organization the object belongs to; with an organization API key, the owner of the
+    organization of the key, not the member who created the key or the object.
+    """
 
     name: str
 
@@ -223,7 +296,10 @@ class ContactImportError(BaseModel):
     contact: Optional[ContactImportErrorContact] = None
 
     error: Optional[str] = None
-    """Error code from ContactManagementExceptionEnum or PG/validation message"""
+    """
+    Error code of the row (an error_message value such as
+    CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NUMBER); UNKNOWN_SERVER_EXCEPTION for an unexpected failure
+    """
 
 
 class ContactImportErrorContact(BaseModel):
@@ -254,6 +330,10 @@ class Dongle(BaseModel):
     bootstrap_dongle_id: int
 
     user_id: int
+    """
+    ID of the owner of the organization the object belongs to; with an organization API key, the owner of the
+    organization of the key, not the member who created the key or the object.
+    """
 
     name: str
 
@@ -262,7 +342,7 @@ class Dongle(BaseModel):
     hotspot_name: Optional[str]
 
     hotspot_password: Optional[str]
-    """Password of the Wi-Fi hotspot of the modem."""
+    """Password of the Wi-Fi hotspot of the modem; null when the role of the key has no device.manage."""
 
     number: Optional[str]
 
@@ -306,12 +386,12 @@ class Dongle(BaseModel):
     is_public_vpn_enabled: bool
 
     public_vpn_login: Optional[str]
-    """IKEv2 login for public_vpn_server."""
+    """IKEv2 login for public_vpn_server; null when the role of the key has no network.view."""
 
     public_vpn_password: Optional[str]
     """
     IKEv2 password for public_vpn_server; POST /dongle/{dongle_id}/public-vpn/refresh-password replaces it and
-    the new value is read here.
+    the new value is read here. Null when the role of the key has no network.view.
     """
 
     is_mute_incoming_call: bool
@@ -334,7 +414,7 @@ class Dongle(BaseModel):
     """Network name of the Wi-Fi extender."""
 
     wifi_extender_password: Optional[str] = None
-    """Password of the Wi-Fi extender network."""
+    """Password of the Wi-Fi extender network; null when the role of the key has no device.manage."""
 
     wifi_extender_mode: Optional[int] = None
     """
@@ -362,12 +442,16 @@ class Dongle(BaseModel):
     """
 
     public_vpn_endpoint: Optional[str] = None
-    """Use public_vpn_server.address. Returned by GET /dongle only, in full mode."""
+    """
+    Use public_vpn_server.address. Returned by GET /dongle only, in full mode; null when the role of the key
+    has no network.view.
+    """
 
     public_vpn_server: Optional[DonglePublicVpnServer] = None
     """
     VPN gateway the client connects to with public_vpn_login and public_vpn_password, the same for every
-    dongle. Returned by GET /dongle only, and only in full mode: absent - not null - in is_short mode.
+    dongle. Returned by GET /dongle only, and only in full mode: absent - not null - in is_short mode and when
+    the role of the key has no network.view.
     """
 
     dongle_online_status: Optional[DongleOnlineStatus] = None
@@ -401,7 +485,7 @@ class DongleBootstrapDongle(BaseModel):
     """IMEI as manufactured."""
 
     pbx_sip_user: Optional[str] = None
-    """SIP login of the modem on the PBX."""
+    """SIP login of the modem on the PBX; null when the role of the key has no call.make."""
 
 
 class DongleDongleSetting(BaseModel):
@@ -428,6 +512,10 @@ class DongleListItem(BaseModel):
     bootstrap_dongle_id: Optional[int] = None
 
     user_id: Optional[int] = None
+    """
+    ID of the owner of the organization the object belongs to; with an organization API key, the owner of the
+    organization of the key, not the member who created the key or the object.
+    """
 
     name: str
 
@@ -436,6 +524,7 @@ class DongleListItem(BaseModel):
     hotspot_name: Optional[str] = None
 
     hotspot_password: Optional[str] = None
+    """Null when the role of the key has no device.manage."""
 
     number: Optional[str]
 
@@ -479,8 +568,10 @@ class DongleListItem(BaseModel):
     is_public_vpn_enabled: Optional[bool] = None
 
     public_vpn_login: Optional[str] = None
+    """Null when the role of the key has no network.view."""
 
     public_vpn_password: Optional[str] = None
+    """Null when the role of the key has no network.view."""
 
     is_mute_incoming_call: Optional[bool] = None
 
@@ -503,6 +594,7 @@ class DongleListItem(BaseModel):
     wifi_extender_ssid: Optional[str] = None
 
     wifi_extender_password: Optional[str] = None
+    """Null when the role of the key has no device.manage."""
 
     dongle_wifi_extender_mode_id: Optional[int] = None
 
@@ -523,15 +615,18 @@ class DongleListItem(BaseModel):
 
     call_incoming: Optional[int] = None
 
+    firmware_version: Optional[str] = None
+    """Firmware version of the modem as it last reported it; null until it reports one."""
+
     bootstrap_dongle: Optional[DongleListItemBootstrapDongle] = None
 
     public_vpn_endpoint: Optional[str] = None
-    """Use public_vpn_server.address."""
+    """Use public_vpn_server.address. Null when the role of the key has no network.view."""
 
     public_vpn_server: Optional[DongleListItemPublicVpnServer] = None
     """
     VPN gateway the client connects to with public_vpn_login and public_vpn_password. The same for every
-    dongle.
+    dongle. Absent when the role of the key has no network.view.
     """
 
     dongle_setting: Optional[DongleListItemDongleSetting] = None
@@ -542,7 +637,7 @@ class DongleListItemBootstrapDongle(BaseModel):
     imei_manufacture: Optional[str] = None
 
     pbx_sip_user: Optional[str] = None
-    """SIP login of the modem on the PBX."""
+    """SIP login of the modem on the PBX; null when the role of the key has no call.make."""
 
 
 class DongleListItemDongleSetting(BaseModel):
@@ -554,7 +649,7 @@ class DongleListItemDongleSetting(BaseModel):
 class DongleListItemPublicVpnServer(BaseModel):
     """
     VPN gateway the client connects to with public_vpn_login and public_vpn_password. The same for every
-    dongle.
+    dongle. Absent when the role of the key has no network.view.
     """
 
     type: str
@@ -608,7 +703,8 @@ class DongleNetworkInfo(BaseModel):
 class DonglePublicVpnServer(BaseModel):
     """
     VPN gateway the client connects to with public_vpn_login and public_vpn_password, the same for every
-    dongle. Returned by GET /dongle only, and only in full mode: absent - not null - in is_short mode.
+    dongle. Returned by GET /dongle only, and only in full mode: absent - not null - in is_short mode and when
+    the role of the key has no network.view.
     """
 
     type: str
@@ -682,6 +778,28 @@ class DongleStatistic(BaseModel):
     """Moment of the sample, UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`."""
 
 
+class DongleWifiClient(BaseModel):
+    mac: str
+
+    ip: Optional[str]
+    """IPv4 or IPv6, as the modem reports it; null when it does not know one."""
+
+    hostname: Optional[str]
+    """The name the device sent in DHCP; null when it sent none."""
+
+    connected_time: Optional[int]
+    """Seconds the device had been connected when the modem was asked."""
+
+
+class DongleWifiClientList(BaseModel):
+    clients: List[DongleWifiClient]
+
+    count: int
+
+    updated_at: datetime.datetime
+    """When the modem answered. UTC, `YYYY-MM-DD HH:MM:SS`."""
+
+
 class FollowUpSmsSetting(BaseModel):
     follow_up_sms_setting_id: int
 
@@ -734,6 +852,10 @@ class Mailing(BaseModel):
     is_call_record: Optional[bool] = None
 
     user_id: Optional[int] = None
+    """
+    ID of the owner of the organization the object belongs to; with an organization API key, the owner of the
+    organization of the key, not the member who created the key or the object.
+    """
 
     contacts: Optional[List[Contact]] = None
 
@@ -776,6 +898,10 @@ class PbxSipUser(BaseModel):
     pbx_sip_user_id: int
 
     user_id: int
+    """
+    ID of the owner of the organization the object belongs to; with an organization API key, the owner of the
+    organization of the key, not the member who created the key or the object.
+    """
 
     sip_login: str
 
@@ -806,6 +932,10 @@ class Redirection(BaseModel):
     redirection_id: Optional[int] = None
 
     user_id: Optional[int] = None
+    """
+    ID of the owner of the organization the object belongs to; with an organization API key, the owner of the
+    organization of the key, not the member who created the key or the object.
+    """
 
     redirection_type_id: Optional[RedirectionType] = None
 
@@ -901,7 +1031,12 @@ class Sms(BaseModel):
     sms_status_id: SmsStatus
 
     network_status_code: Optional[int]
-    """Status code the mobile network reported for an outgoing SMS; null when none was reported."""
+    """
+    Status code from the delivery report of an outgoing SMS: 0 delivered to the handset (sms_status_id 2), 32
+    to 63 the network is still trying (stays 1), any other code not delivered (3); null while no delivery
+    report came: the acknowledgement the modem sends right after taking the SMS carries no code and leaves
+    sms_status_id as it is.
+    """
 
     sms_source_type_id: Optional[SmsSourceType]
     """1: Local, 2: International, 3: Short (short code or alphanumeric sender). Null when not set."""
@@ -1037,6 +1172,9 @@ for _model in (
     CallScenario,
     CallScenarioFile,
     CallScenarioPhone,
+    CallTranscript,
+    CallTranscriptSegment,
+    CallTranscriptSummary,
     Contact,
     ContactGroup,
     ContactImportError,
@@ -1055,6 +1193,8 @@ for _model in (
     DongleSocksProxy,
     DongleSocksProxyServer,
     DongleStatistic,
+    DongleWifiClient,
+    DongleWifiClientList,
     FollowUpSmsSetting,
     Mailing,
     MailingHistory,

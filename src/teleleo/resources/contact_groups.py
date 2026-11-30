@@ -49,6 +49,8 @@ class ContactGroupsResource(SyncAPIResource):
                 the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         return self._client._get_page(
             "/contact-group",
@@ -88,6 +90,8 @@ class ContactGroupsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = self._client._request(
             "POST",
@@ -117,6 +121,8 @@ class ContactGroupsResource(SyncAPIResource):
           contact_group_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         data = self._client._request(
             "GET",
@@ -149,6 +155,8 @@ class ContactGroupsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
         CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -180,6 +188,8 @@ class ContactGroupsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
         CONTACT_GROUP_ERROR_REDIRECTS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP,
         CONTACT_GROUP_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -224,6 +234,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
                 the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         return await self._client._get_page(
             "/contact-group",
@@ -263,6 +275,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -292,6 +306,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
           contact_group_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         data = await self._client._request(
             "GET",
@@ -324,6 +340,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
         CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -355,6 +373,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
         CONTACT_GROUP_ERROR_REDIRECTS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP,
         CONTACT_GROUP_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = await self._client._request(
             "DELETE",

@@ -12,7 +12,14 @@ from .._pagination import AsyncPage, SyncPage
 from .._resource import AsyncAPIResource, SyncAPIResource
 from .._types import NOT_GIVEN, Body, Headers, NotGiven, Query, Timeout
 from .._utils import path_param
-from ..types import Dongle, DongleListItem, DongleNetworkInfo, DongleSimIdentifiers, DongleStatistic
+from ..types import (
+    Dongle,
+    DongleListItem,
+    DongleNetworkInfo,
+    DongleSimIdentifiers,
+    DongleStatistic,
+    DongleWifiClientList,
+)
 
 __all__ = ["DonglesResource", "AsyncDonglesResource"]
 
@@ -68,6 +75,8 @@ class DonglesResource(SyncAPIResource):
           number: Filter by a fragment of the phone number.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         return self._client._get_page(
             "/dongle",
@@ -113,6 +122,8 @@ class DonglesResource(SyncAPIResource):
           dongle_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -122,6 +133,43 @@ class DonglesResource(SyncAPIResource):
             timeout=timeout,
         )
         return bool(isinstance(data, dict) and data.get("status"))
+
+    def get_wifi_clients(
+        self,
+        dongle_id: int,
+        *,
+        extra_headers: Optional[Headers] = None,
+        extra_query: Optional[Query] = None,
+        timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+    ) -> DongleWifiClientList:
+        """
+        List devices on modem Wi-Fi.
+
+        Devices connected to the Wi-Fi hotspot of the modem. The modem is asked only when this is called; its
+        answer, a failure included, is kept for 20 seconds: a call within that time gets it without asking the
+        modem again, and updated_at tells when the modem answered. Turning Wi-Fi on or off and new Wi-Fi
+        credentials drop the kept answer. The computer on USB is not in the list. Available from modem
+        firmware 4.5.8; older firmware answers 409 DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION.
+
+        Args:
+          dongle_id: ID of the dongle
+
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        DONGLE_WIFI_CLIENT_LIST_DONGLE_OFFLINE_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_BUSY_EXCEPTION,
+        DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_UNAVAILABLE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.view``.
+
+        Needs modem firmware 4.5.8 or later.
+        """
+        data = self._client._request(
+            "GET",
+            f"/dongle/{path_param(dongle_id)}/wifi/clients",
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            timeout=timeout,
+        )
+        return cast(DongleWifiClientList, construct_type(DongleWifiClientList, data))
 
     def enable_wifi(
         self,
@@ -143,6 +191,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -173,6 +223,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -204,6 +256,8 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_INVALID_SSID_EXCEPTION, DONGLE_WIFI_INVALID_PASSWORD_EXCEPTION, DONGLE_WIFI_API_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -241,6 +295,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_WIFI_EXTENDER_LOCKED_EXCEPTION,
         DONGLE_API_CONNECTION_EXCEPTION, DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -272,6 +328,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_EXTENDER_LOCKED_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -301,6 +359,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -333,6 +393,8 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_SETTING_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -368,6 +430,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -397,6 +461,8 @@ class DonglesResource(SyncAPIResource):
           dongle_id: Identifier in the path
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = self._client._request(
             "GET",
@@ -436,7 +502,10 @@ class DonglesResource(SyncAPIResource):
           is_mute_incoming_call: Reject incoming calls on the modem.
           dongle_call_type_id: How incoming calls are handled: 1 - SIP (softphone), 2 - call scenario.
 
-        Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND, PUBLIC_API_FIELD_FORBIDDEN.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND,
+        PUBLIC_API_FIELD_FORBIDDEN.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -476,6 +545,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = self._client._request(
             "POST",
@@ -509,6 +580,8 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = self._client._request(
             "POST",
@@ -546,6 +619,8 @@ class DonglesResource(SyncAPIResource):
                 allowed); any other value answers 400 PARSING_DATE_TIME_EXCEPTION.
 
         Error codes (``error_message``): PARSING_DATE_TIME_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = self._client._request(
             "GET",
@@ -611,6 +686,8 @@ class AsyncDonglesResource(AsyncAPIResource):
           number: Filter by a fragment of the phone number.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         return await self._client._get_page(
             "/dongle",
@@ -656,6 +733,8 @@ class AsyncDonglesResource(AsyncAPIResource):
           dongle_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -665,6 +744,43 @@ class AsyncDonglesResource(AsyncAPIResource):
             timeout=timeout,
         )
         return bool(isinstance(data, dict) and data.get("status"))
+
+    async def get_wifi_clients(
+        self,
+        dongle_id: int,
+        *,
+        extra_headers: Optional[Headers] = None,
+        extra_query: Optional[Query] = None,
+        timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+    ) -> DongleWifiClientList:
+        """
+        List devices on modem Wi-Fi.
+
+        Devices connected to the Wi-Fi hotspot of the modem. The modem is asked only when this is called; its
+        answer, a failure included, is kept for 20 seconds: a call within that time gets it without asking the
+        modem again, and updated_at tells when the modem answered. Turning Wi-Fi on or off and new Wi-Fi
+        credentials drop the kept answer. The computer on USB is not in the list. Available from modem
+        firmware 4.5.8; older firmware answers 409 DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION.
+
+        Args:
+          dongle_id: ID of the dongle
+
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        DONGLE_WIFI_CLIENT_LIST_DONGLE_OFFLINE_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_BUSY_EXCEPTION,
+        DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_UNAVAILABLE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.view``.
+
+        Needs modem firmware 4.5.8 or later.
+        """
+        data = await self._client._request(
+            "GET",
+            f"/dongle/{path_param(dongle_id)}/wifi/clients",
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            timeout=timeout,
+        )
+        return cast(DongleWifiClientList, construct_type(DongleWifiClientList, data))
 
     async def enable_wifi(
         self,
@@ -686,6 +802,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -716,6 +834,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -747,6 +867,8 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_INVALID_SSID_EXCEPTION, DONGLE_WIFI_INVALID_PASSWORD_EXCEPTION, DONGLE_WIFI_API_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -784,6 +906,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_WIFI_EXTENDER_LOCKED_EXCEPTION,
         DONGLE_API_CONNECTION_EXCEPTION, DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -815,6 +939,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_EXTENDER_LOCKED_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -844,6 +970,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_API_CONNECTION_EXCEPTION,
         DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -876,6 +1004,8 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_SETTING_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -911,6 +1041,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -940,6 +1072,8 @@ class AsyncDonglesResource(AsyncAPIResource):
           dongle_id: Identifier in the path
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = await self._client._request(
             "GET",
@@ -979,7 +1113,10 @@ class AsyncDonglesResource(AsyncAPIResource):
           is_mute_incoming_call: Reject incoming calls on the modem.
           dongle_call_type_id: How incoming calls are handled: 1 - SIP (softphone), 2 - call scenario.
 
-        Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND, PUBLIC_API_FIELD_FORBIDDEN.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND,
+        PUBLIC_API_FIELD_FORBIDDEN.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -1019,6 +1156,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = await self._client._request(
             "POST",
@@ -1052,6 +1191,8 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = await self._client._request(
             "POST",
@@ -1089,6 +1230,8 @@ class AsyncDonglesResource(AsyncAPIResource):
                 allowed); any other value answers 400 PARSING_DATE_TIME_EXCEPTION.
 
         Error codes (``error_message``): PARSING_DATE_TIME_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         data = await self._client._request(
             "GET",

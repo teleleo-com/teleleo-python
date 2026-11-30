@@ -35,6 +35,8 @@ class SipUsersResource(SyncAPIResource):
           dongle_call_type_ids: Array of integers representing dongle call type IDs
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``call.make``.
         """
         data = self._client._request(
             "GET",
@@ -66,6 +68,8 @@ class SipUsersResource(SyncAPIResource):
           sip_user_id: Identifier in the path
 
         Error codes (``error_message``): PBX_SIP_ERROR_IDENTIFIER_CANT_FIND_PBX_USER.
+
+        Capability the role of an organization API key needs: ``call.make``.
         """
         data = self._client._request(
             "GET",
@@ -99,6 +103,8 @@ class AsyncSipUsersResource(AsyncAPIResource):
           dongle_call_type_ids: Array of integers representing dongle call type IDs
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``call.make``.
         """
         data = await self._client._request(
             "GET",
@@ -130,6 +136,8 @@ class AsyncSipUsersResource(AsyncAPIResource):
           sip_user_id: Identifier in the path
 
         Error codes (``error_message``): PBX_SIP_ERROR_IDENTIFIER_CANT_FIND_PBX_USER.
+
+        Capability the role of an organization API key needs: ``call.make``.
         """
         data = await self._client._request(
             "GET",

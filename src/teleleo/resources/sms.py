@@ -37,7 +37,8 @@ class SmsResource(SyncAPIResource):
         Send SMS.
 
         Sends an SMS from the modem to a phone number, now or at scheduled_at. sms_status_id 1 (Sended) means
-        the mobile network accepted it, not that the handset received it.
+        the modem took it for the mobile network, not that the handset received it: delivery is confirmed by 2
+        (from the delivery report), and 3 means it was not delivered or no report came within about 5 minutes.
 
         Args:
           dongle_id: ID of the dongle
@@ -51,8 +52,11 @@ class SmsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, SMS_ERROR_INVALID_RECEIVER_NUMBER,
         SMS_ERROR_IDENTIFIER_INVALID_CALLBACK_URL, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
-        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
-        SMS_ERROR_IDENTIFIER_EMPTY_FIELDS.
+        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, SMS_ERROR_IDENTIFIER_EMPTY_FIELDS,
+        DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = self._client._request(
             "POST",
@@ -93,7 +97,10 @@ class SmsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, CONTACT_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_LONG_MESSAGE,
-        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, SMS_ERROR_IDENTIFIER_EMPTY_FIELDS.
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
+        SMS_ERROR_IDENTIFIER_EMPTY_FIELDS, DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = self._client._request(
             "POST",
@@ -134,7 +141,10 @@ class SmsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, SMS_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_LONG_MESSAGE,
-        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, SMS_ERROR_IDENTIFIER_EMPTY_FIELDS.
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
+        SMS_ERROR_IDENTIFIER_EMPTY_FIELDS, DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = self._client._request(
             "POST",
@@ -168,6 +178,8 @@ class SmsResource(SyncAPIResource):
           limit: Number of items per page, 1 to 1000.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         return self._client._get_page(
             "/sms/thread",
@@ -222,6 +234,8 @@ class SmsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         return self._client._get_page(
             "/sms",
@@ -285,6 +299,8 @@ class SmsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         return self._client._get_page(
             f"/dongle/{path_param(dongle_id)}/sms",
@@ -324,6 +340,8 @@ class SmsResource(SyncAPIResource):
           sms_id: Identifier in the path
 
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         data = self._client._request(
             "GET",
@@ -361,8 +379,10 @@ class SmsResource(SyncAPIResource):
 
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND, DONGLE_ERROR_DONGLE_NOT_FOUND,
         CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND, SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE,
-        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
-        PARSING_DATE_TIME_EXCEPTION.
+        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = self._client._request(
             "PUT",
@@ -401,6 +421,8 @@ class SmsResource(SyncAPIResource):
           sms_id: Identifier in the path
 
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         self._client._request(
             "DELETE",
@@ -432,7 +454,8 @@ class AsyncSmsResource(AsyncAPIResource):
         Send SMS.
 
         Sends an SMS from the modem to a phone number, now or at scheduled_at. sms_status_id 1 (Sended) means
-        the mobile network accepted it, not that the handset received it.
+        the modem took it for the mobile network, not that the handset received it: delivery is confirmed by 2
+        (from the delivery report), and 3 means it was not delivered or no report came within about 5 minutes.
 
         Args:
           dongle_id: ID of the dongle
@@ -446,8 +469,11 @@ class AsyncSmsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, SMS_ERROR_INVALID_RECEIVER_NUMBER,
         SMS_ERROR_IDENTIFIER_INVALID_CALLBACK_URL, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
-        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
-        SMS_ERROR_IDENTIFIER_EMPTY_FIELDS.
+        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, SMS_ERROR_IDENTIFIER_EMPTY_FIELDS,
+        DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = await self._client._request(
             "POST",
@@ -488,7 +514,10 @@ class AsyncSmsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, CONTACT_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_LONG_MESSAGE,
-        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, SMS_ERROR_IDENTIFIER_EMPTY_FIELDS.
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
+        SMS_ERROR_IDENTIFIER_EMPTY_FIELDS, DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = await self._client._request(
             "POST",
@@ -529,7 +558,10 @@ class AsyncSmsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, SMS_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_LONG_MESSAGE,
-        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, SMS_ERROR_IDENTIFIER_EMPTY_FIELDS.
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
+        SMS_ERROR_IDENTIFIER_EMPTY_FIELDS, DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = await self._client._request(
             "POST",
@@ -563,6 +595,8 @@ class AsyncSmsResource(AsyncAPIResource):
           limit: Number of items per page, 1 to 1000.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         return await self._client._get_page(
             "/sms/thread",
@@ -617,6 +651,8 @@ class AsyncSmsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         return await self._client._get_page(
             "/sms",
@@ -680,6 +716,8 @@ class AsyncSmsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         return await self._client._get_page(
             f"/dongle/{path_param(dongle_id)}/sms",
@@ -719,6 +757,8 @@ class AsyncSmsResource(AsyncAPIResource):
           sms_id: Identifier in the path
 
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``sms.view``.
         """
         data = await self._client._request(
             "GET",
@@ -756,8 +796,10 @@ class AsyncSmsResource(AsyncAPIResource):
 
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND, DONGLE_ERROR_DONGLE_NOT_FOUND,
         CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND, SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE,
-        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT,
-        PARSING_DATE_TIME_EXCEPTION.
+        SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         data = await self._client._request(
             "PUT",
@@ -796,6 +838,8 @@ class AsyncSmsResource(AsyncAPIResource):
           sms_id: Identifier in the path
 
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``sms.send``.
         """
         await self._client._request(
             "DELETE",

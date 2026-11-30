@@ -46,6 +46,8 @@ class FollowUpSmsSettingsResource(SyncAPIResource):
                 the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return self._client._get_page(
             "/follow-up-sms-setting",
@@ -79,7 +81,9 @@ class FollowUpSmsSettingsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         INVALID_DONGLE_TYPE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
         INVALID_RINGING_DURATION_TIMEOUT, INVALID_CALL_DURATION_TIMEOUT, INVALID_DAILY_SMS_LIMIT,
-        DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING.
+        DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -117,6 +121,8 @@ class FollowUpSmsSettingsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = self._client._request(
             "GET",
@@ -153,7 +159,10 @@ class FollowUpSmsSettingsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION, INVALID_DONGLE_TYPE,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, INVALID_RINGING_DURATION_TIMEOUT,
-        INVALID_CALL_DURATION_TIMEOUT, INVALID_DAILY_SMS_LIMIT, DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING.
+        INVALID_CALL_DURATION_TIMEOUT, INVALID_DAILY_SMS_LIMIT, DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -191,6 +200,8 @@ class FollowUpSmsSettingsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -232,6 +243,8 @@ class AsyncFollowUpSmsSettingsResource(AsyncAPIResource):
                 the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return await self._client._get_page(
             "/follow-up-sms-setting",
@@ -265,7 +278,9 @@ class AsyncFollowUpSmsSettingsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         INVALID_DONGLE_TYPE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
         INVALID_RINGING_DURATION_TIMEOUT, INVALID_CALL_DURATION_TIMEOUT, INVALID_DAILY_SMS_LIMIT,
-        DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING.
+        DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -303,6 +318,8 @@ class AsyncFollowUpSmsSettingsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = await self._client._request(
             "GET",
@@ -339,7 +356,10 @@ class AsyncFollowUpSmsSettingsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION, INVALID_DONGLE_TYPE,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, INVALID_RINGING_DURATION_TIMEOUT,
-        INVALID_CALL_DURATION_TIMEOUT, INVALID_DAILY_SMS_LIMIT, DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING.
+        INVALID_CALL_DURATION_TIMEOUT, INVALID_DAILY_SMS_LIMIT, DUPLICATE_DONGLE_FOLLOW_UP_SMS_SETTING,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -377,6 +397,8 @@ class AsyncFollowUpSmsSettingsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "DELETE",

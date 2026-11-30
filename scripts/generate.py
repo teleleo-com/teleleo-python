@@ -60,6 +60,7 @@ OPERATIONS: Dict[str, Tuple[str, str]] = {
     "getDongleNetworkInfo": ("dongles", "get_network_info"),
     "getDongleSimIdentifiers": ("dongles", "get_sim_identifiers"),
     "listDongleStatistics": ("dongles", "list_statistics"),
+    "getDongleWifiClients": ("dongles", "get_wifi_clients"),
     "listSms": ("sms", "list"),
     "listDongleSms": ("sms", "list_for_dongle"),
     "getSms": ("sms", "get"),
@@ -73,6 +74,7 @@ OPERATIONS: Dict[str, Tuple[str, str]] = {
     "createCall": ("calls", "create"),
     "getCall": ("calls", "get"),
     "deleteCall": ("calls", "delete"),
+    "getCallTranscript": ("calls", "get_transcript"),
     "listUssd": ("ussd", "list"),
     "sendUssd": ("ussd", "send"),
     "getUssd": ("ussd", "get"),
@@ -436,6 +438,8 @@ class Operation:
     item_key: Optional[str] = None
     item_type: Optional[str] = None
     error_codes: List[str] = field(default_factory=list)
+    capabilities: List[str] = field(default_factory=list)
+    min_firmware: Optional[str] = None
 
 
 def resolve(schema: Dict[str, Any]) -> Dict[str, Any]:
@@ -555,6 +559,8 @@ for path, path_item in spec["paths"].items():
             if a.name in RESERVED_ARGS:
                 sys.exit(f"{op_id}: argument {a.name} clashes with a reserved argument")
         kind, return_type, item_key, item_type = analyze_response(op, query_names)
+        capability = op.get("x-required-capability") or []
+        min_firmware = op.get("x-min-firmware")
         OPS.append(
             Operation(
                 op_id=op_id,
@@ -571,6 +577,8 @@ for path, path_item in spec["paths"].items():
                 item_key=item_key,
                 item_type=item_type,
                 error_codes=list(op.get("x-error-codes") or []),
+                capabilities=[capability] if isinstance(capability, str) else list(capability),
+                min_firmware=str(min_firmware) if min_firmware is not None else None,
             )
         )
 
@@ -741,6 +749,11 @@ def method_doc(op: Operation) -> List[str]:
         out += ["", "        Args:"] + arg_lines
     if op.error_codes:
         out += [""] + wrap("Error codes (``error_message``): " + ", ".join(op.error_codes) + ".", "        ")
+    if op.capabilities:
+        names = " and ".join(f"``{c}``" for c in op.capabilities)
+        out += [""] + wrap(f"Capability the role of an organization API key needs: {names}.", "        ")
+    if op.min_firmware:
+        out += [""] + wrap(f"Needs modem firmware {op.min_firmware} or later.", "        ")
     out.append('        """')
     return out
 
@@ -917,10 +930,18 @@ def emit_api_md() -> str:
     out = [
         "# API reference",
         "",
-        "Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml). "
+        "Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml) "
+        f"(Teleleo API {spec['info']['version']}). "
         "`AsyncTeleleo` has the same methods; they are coroutines and return `AsyncPage` instead of `SyncPage`.",
         "",
         "Models and enums are importable from `teleleo.types`.",
+        "",
+        "Every method sends the API key in the `auth-key` header. Use an organization API key (`tlk_...`): create it "
+        "in the Teleleo cabinet, in the team settings of the organization (API keys), with a role. The Capability "
+        "column names what the role of the key needs for a method; a key without it gets `PermissionDeniedError` "
+        "with `error_message` `ORGANIZATION_CAPABILITY_FORBIDDEN`. Roles and rate limits are described in the "
+        "[README](README.md#api-keys). The legacy user key (cabinet Settings → API key) has every capability, but "
+        "it is deprecated and will be removed in API v2.",
     ]
     for attr, (stem, tag) in RESOURCES.items():
         tag_desc = next((t.get("description", "") for t in spec.get("tags", []) if t["name"] == tag), "")
@@ -930,8 +951,8 @@ def emit_api_md() -> str:
             "",
             tag_desc,
             "",
-            "| Method | HTTP | Returns | Description |",
-            "|---|---|---|---|",
+            "| Method | HTTP | Returns | Capability | Description |",
+            "|---|---|---|---|---|",
         ]
         for o in [o for o in OPS if o.resource == attr]:
             args = [a.name for a in o.args if a.location == "path"] + [
@@ -940,7 +961,10 @@ def emit_api_md() -> str:
             if any(a.location != "path" and not a.required for a in o.args):
                 args.append("**params")
             ret = o.return_type.replace("Page[", "SyncPage[")
-            out.append(f"| `{o.method_name}({', '.join(args)})` | `{o.http_method} {o.path}` | `{ret}` | {o.summary} |")
+            caps = ", ".join(f"`{c}`" for c in o.capabilities)
+            out.append(
+                f"| `{o.method_name}({', '.join(args)})` | `{o.http_method} {o.path}` | `{ret}` | {caps} | {o.summary} |"
+            )
     return "\n".join(out) + "\n"
 
 

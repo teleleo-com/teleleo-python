@@ -29,11 +29,12 @@ class FilesResource(SyncAPIResource):
         """
         Get file.
 
-        Downloads a file of the account: a call recording, the audio of a call scenario or a mailing, an
-        invoice document. The file_id comes from those objects (file_id, call_scenario_file_id, invoice and
-        receipt files).
+        Downloads a file of the account: a call recording, or the audio of a call scenario or a mailing. The
+        file_id comes from those objects (file_id, call_scenario_file_id).
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         return self._client._request_bytes(
             "GET",
@@ -65,6 +66,8 @@ class FilesResource(SyncAPIResource):
                 allowed in a path segment.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, TMP_FILE_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         return self._client._request_bytes(
             "GET",
@@ -101,7 +104,10 @@ class FilesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_ERROR_IDENTIFIER_EMPTY_FIELDS,
         FILE_ERROR_FILE_NOT_VALID_BASE_64, FILE_ERROR_FILE_WRONG_TYPE, FILE_ERROR_FILE_NOT_VALID_SIZE,
-        FILE_ERROR_CONVERT_TO_DONGLE_AUDIO, FILE_ERROR_DONGLE_AUDIO_TOO_LARGE.
+        FILE_ERROR_CONVERT_TO_DONGLE_AUDIO, FILE_ERROR_DONGLE_AUDIO_TOO_LARGE,
+        FILE_ERROR_IDENTIFIER_UNKNOWN_SCENARIO.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -129,8 +135,8 @@ class FilesResource(SyncAPIResource):
         Generate speech.
 
         Synthesises the text into a temporary audio file for a call scenario or a call mailing; pass the
-        returned tmp_file_id as the audio of those. Limited to 5 calls per day per user: the 6th answers 429
-        RATE_LIMIT_EXCEEDED.
+        returned tmp_file_id as the audio of those. Limited to 5 calls per day per account, per organization
+        for an organization API key: the 6th answers 429 RATE_LIMIT_EXCEEDED.
 
         Args:
           text: Text to synthesise.
@@ -138,6 +144,8 @@ class FilesResource(SyncAPIResource):
         Error codes (``error_message``): RATE_LIMIT_EXCEEDED, FILE_GENERATE_SPEECH_IDENTIFIER_EMPTY_FIELDS,
         FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_VOICE,
         FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_LANGUAGE, FILE_GENERATE_SPEECH_IDENTIFIER_LONG_TEXT.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -165,11 +173,12 @@ class AsyncFilesResource(AsyncAPIResource):
         """
         Get file.
 
-        Downloads a file of the account: a call recording, the audio of a call scenario or a mailing, an
-        invoice document. The file_id comes from those objects (file_id, call_scenario_file_id, invoice and
-        receipt files).
+        Downloads a file of the account: a call recording, or the audio of a call scenario or a mailing. The
+        file_id comes from those objects (file_id, call_scenario_file_id).
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.view``.
         """
         return await self._client._request_bytes(
             "GET",
@@ -201,6 +210,8 @@ class AsyncFilesResource(AsyncAPIResource):
                 allowed in a path segment.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, TMP_FILE_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         return await self._client._request_bytes(
             "GET",
@@ -237,7 +248,10 @@ class AsyncFilesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_ERROR_IDENTIFIER_EMPTY_FIELDS,
         FILE_ERROR_FILE_NOT_VALID_BASE_64, FILE_ERROR_FILE_WRONG_TYPE, FILE_ERROR_FILE_NOT_VALID_SIZE,
-        FILE_ERROR_CONVERT_TO_DONGLE_AUDIO, FILE_ERROR_DONGLE_AUDIO_TOO_LARGE.
+        FILE_ERROR_CONVERT_TO_DONGLE_AUDIO, FILE_ERROR_DONGLE_AUDIO_TOO_LARGE,
+        FILE_ERROR_IDENTIFIER_UNKNOWN_SCENARIO.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -265,8 +279,8 @@ class AsyncFilesResource(AsyncAPIResource):
         Generate speech.
 
         Synthesises the text into a temporary audio file for a call scenario or a call mailing; pass the
-        returned tmp_file_id as the audio of those. Limited to 5 calls per day per user: the 6th answers 429
-        RATE_LIMIT_EXCEEDED.
+        returned tmp_file_id as the audio of those. Limited to 5 calls per day per account, per organization
+        for an organization API key: the 6th answers 429 RATE_LIMIT_EXCEEDED.
 
         Args:
           text: Text to synthesise.
@@ -274,6 +288,8 @@ class AsyncFilesResource(AsyncAPIResource):
         Error codes (``error_message``): RATE_LIMIT_EXCEEDED, FILE_GENERATE_SPEECH_IDENTIFIER_EMPTY_FIELDS,
         FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_VOICE,
         FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_LANGUAGE, FILE_GENERATE_SPEECH_IDENTIFIER_LONG_TEXT.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",

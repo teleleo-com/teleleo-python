@@ -47,6 +47,8 @@ class UssdResource(SyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         return self._client._get_page(
             f"/dongle/{path_param(dongle_id)}/ussd",
@@ -79,7 +81,9 @@ class UssdResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         USSD_INVALID_COMMAND_FORMAT_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
-        USSD_LAST_USSD_NOT_PROCESSED_EXCEPTION.
+        USSD_LAST_USSD_NOT_PROCESSED_EXCEPTION, DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "POST",
@@ -112,6 +116,8 @@ class UssdResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         USSD_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "GET",
@@ -142,6 +148,8 @@ class UssdResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         USSD_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -169,6 +177,8 @@ class UssdResource(SyncAPIResource):
           dongle_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -211,6 +221,8 @@ class AsyncUssdResource(AsyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         return await self._client._get_page(
             f"/dongle/{path_param(dongle_id)}/ussd",
@@ -243,7 +255,9 @@ class AsyncUssdResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         USSD_INVALID_COMMAND_FORMAT_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
-        USSD_LAST_USSD_NOT_PROCESSED_EXCEPTION.
+        USSD_LAST_USSD_NOT_PROCESSED_EXCEPTION, DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -276,6 +290,8 @@ class AsyncUssdResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         USSD_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "GET",
@@ -306,6 +322,8 @@ class AsyncUssdResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         USSD_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "DELETE",
@@ -333,6 +351,8 @@ class AsyncUssdResource(AsyncAPIResource):
           dongle_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "DELETE",

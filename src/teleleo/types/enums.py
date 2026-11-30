@@ -9,6 +9,7 @@ __all__ = [
     "CallScenarioDeliveryError",
     "CallScenarioType",
     "CallStatus",
+    "CallTranscriptStatus",
     "CallType",
     "DongleOnlineErrorCode",
     "DongleOnlineStatus",
@@ -85,6 +86,20 @@ class CallStatus(enum.IntEnum):
     """Canceled"""
     MISSED = 7
     """Missed"""
+
+
+class CallTranscriptStatus(enum.IntEnum):
+    """
+    1: Processing (usually a couple of minutes after the call), 2: Ready, 3: Failed (the speech could not be
+    recognised)
+    """
+
+    PROCESSING = 1
+    """Processing (usually a couple of minutes after the call)"""
+    READY = 2
+    """Ready"""
+    FAILED = 3
+    """Failed (the speech could not be recognised)"""
 
 
 class CallType(enum.IntEnum):
@@ -220,23 +235,44 @@ class SmsSourceType(enum.IntEnum):
 
 class SmsStatus(enum.IntEnum):
     """
-    1: Sended - accepted by the mobile network (about a second after creation), not delivered to the handset;
-    2: Received (incoming); 3: Not received - the network refused it; 4: Created; 5: Enqueued; 6: Canceled; 7:
-    Incoming incomplete - not every part of a multipart SMS arrived
+    1: Sended - an outgoing SMS the modem took for the mobile network (about a second after creation);
+    delivery to the handset is not confirmed yet; 2: Received - an incoming SMS arrived in full, or, for an
+    outgoing SMS, the delivery report confirmed delivery to the handset (network_status_code 0); 3: Not
+    received - an outgoing SMS was not delivered: the delivery report gave an error code
+    (network_status_code), or no report came within about 5 minutes of status 1 (a later report still updates
+    the status); 4: Created - not handed to the modem yet (a scheduled SMS waits for scheduled_at); 5:
+    Enqueued - in the send queue; 6: Canceled - an outgoing SMS that was never sent: a scheduled SMS the user
+    canceled in the web app, or the send failed (no active subscription, SMS sending is off for the modem, the
+    account is blocked, the modem was unreachable or could not send it); 7: Incoming incomplete - not every
+    part of a multipart SMS arrived
     """
 
     SENT = 1
-    """Sended - accepted by the mobile network (about a second after creation), not delivered to the handset"""
+    """
+    Sended - an outgoing SMS the modem took for the mobile network (about a second after creation); delivery
+    to the handset is not confirmed yet
+    """
     RECEIVED = 2
-    """Received (incoming)"""
+    """
+    Received - an incoming SMS arrived in full, or, for an outgoing SMS, the delivery report confirmed
+    delivery to the handset (network_status_code 0)
+    """
     NOT_RECEIVED = 3
-    """Not received - the network refused it"""
+    """
+    Not received - an outgoing SMS was not delivered: the delivery report gave an error code
+    (network_status_code), or no report came within about 5 minutes of status 1 (a later report still updates
+    the status)
+    """
     CREATED = 4
-    """Created"""
+    """Created - not handed to the modem yet (a scheduled SMS waits for scheduled_at)"""
     ENQUEUED = 5
-    """Enqueued"""
+    """Enqueued - in the send queue"""
     CANCELED = 6
-    """Canceled"""
+    """
+    Canceled - an outgoing SMS that was never sent: a scheduled SMS the user canceled in the web app, or the
+    send failed (no active subscription, SMS sending is off for the modem, the account is blocked, the modem
+    was unreachable or could not send it)
+    """
     INCOMING_INCOMPLETE = 7
     """Incoming incomplete - not every part of a multipart SMS arrived"""
 

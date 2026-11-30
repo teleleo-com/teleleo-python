@@ -93,6 +93,8 @@ class MailingsResource(SyncAPIResource):
           text: Filter by mailing text (substring).
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return self._client._get_page(
             "/mailing",
@@ -160,7 +162,10 @@ class MailingsResource(SyncAPIResource):
         MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
         MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
         MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND.
+        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -213,7 +218,10 @@ class MailingsResource(SyncAPIResource):
         MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
         MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
         MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED.
+        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -269,7 +277,10 @@ class MailingsResource(SyncAPIResource):
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
         MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
         MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND.
+        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND,
+        DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -311,6 +322,8 @@ class MailingsResource(SyncAPIResource):
           mailing_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = self._client._request(
             "GET",
@@ -358,7 +371,9 @@ class MailingsResource(SyncAPIResource):
         MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID, MAILING_MANAGEMENT_INVALID_PHONE,
         MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
         MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
-        TMP_FILE_NOT_FOUND.
+        TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -401,6 +416,8 @@ class MailingsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         MAILING_MANAGEMENT_INVALID_STATUS_FOR_HARD_DELETE, DONGLE_NOT_FOUND_EXCEPTION,
         MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -488,6 +505,8 @@ class AsyncMailingsResource(AsyncAPIResource):
           text: Filter by mailing text (substring).
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return await self._client._get_page(
             "/mailing",
@@ -555,7 +574,10 @@ class AsyncMailingsResource(AsyncAPIResource):
         MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
         MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
         MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND.
+        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -608,7 +630,10 @@ class AsyncMailingsResource(AsyncAPIResource):
         MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
         MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
         MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED.
+        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -664,7 +689,10 @@ class AsyncMailingsResource(AsyncAPIResource):
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
         MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
         MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND.
+        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND,
+        DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -706,6 +734,8 @@ class AsyncMailingsResource(AsyncAPIResource):
           mailing_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = await self._client._request(
             "GET",
@@ -753,7 +783,9 @@ class AsyncMailingsResource(AsyncAPIResource):
         MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID, MAILING_MANAGEMENT_INVALID_PHONE,
         MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
         MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
-        TMP_FILE_NOT_FOUND.
+        TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -796,6 +828,8 @@ class AsyncMailingsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         MAILING_MANAGEMENT_INVALID_STATUS_FOR_HARD_DELETE, DONGLE_NOT_FOUND_EXCEPTION,
         MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "DELETE",

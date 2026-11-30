@@ -58,6 +58,8 @@ class ContactsResource(SyncAPIResource):
                 the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         return self._client._get_page(
             "/contact",
@@ -110,6 +112,8 @@ class ContactsResource(SyncAPIResource):
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NAME,
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NUMBER,
         CONTACT_MANAGEMENT_INVALID_CONTACT_GROUP_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = self._client._request(
             "POST",
@@ -139,6 +143,8 @@ class ContactsResource(SyncAPIResource):
           contact_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         data = self._client._request(
             "GET",
@@ -179,6 +185,8 @@ class ContactsResource(SyncAPIResource):
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NAME,
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NUMBER,
         CONTACT_MANAGEMENT_INVALID_CONTACT_GROUP_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -210,6 +218,8 @@ class ContactsResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_NOT_FOUND_EXCEPTION,
         CONTACT_ERROR_REDIRECTS_ARE_PRESENT_WHILE_DELETING_CONTACT,
         CONTACT_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -244,6 +254,8 @@ class ContactsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         CONTACT_IMPORT_ERROR_IDENTIFIER_EMPTY_DATA, CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = self._client._request(
             "POST",
@@ -298,6 +310,8 @@ class AsyncContactsResource(AsyncAPIResource):
                 the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         return await self._client._get_page(
             "/contact",
@@ -350,6 +364,8 @@ class AsyncContactsResource(AsyncAPIResource):
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NAME,
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NUMBER,
         CONTACT_MANAGEMENT_INVALID_CONTACT_GROUP_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -379,6 +395,8 @@ class AsyncContactsResource(AsyncAPIResource):
           contact_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.view``.
         """
         data = await self._client._request(
             "GET",
@@ -419,6 +437,8 @@ class AsyncContactsResource(AsyncAPIResource):
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NAME,
         CONTACT_ERROR_IDENTIFIER_ALREADY_EXISTS_SAME_NUMBER,
         CONTACT_MANAGEMENT_INVALID_CONTACT_GROUP_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -450,6 +470,8 @@ class AsyncContactsResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_NOT_FOUND_EXCEPTION,
         CONTACT_ERROR_REDIRECTS_ARE_PRESENT_WHILE_DELETING_CONTACT,
         CONTACT_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = await self._client._request(
             "DELETE",
@@ -484,6 +506,8 @@ class AsyncContactsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
         CONTACT_IMPORT_ERROR_IDENTIFIER_EMPTY_DATA, CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST.
+
+        Capability the role of an organization API key needs: ``contact.manage``.
         """
         data = await self._client._request(
             "POST",

@@ -72,7 +72,7 @@ class SyncResources:
 
     @cached_property
     def calls(self) -> CallsResource:
-        """Calls of the modems: history, outgoing calls."""
+        """Calls of the modems: history, outgoing calls, transcripts."""
         return CallsResource(cast("SyncAPIClient", cast(Any, self)))
 
     @cached_property
@@ -146,7 +146,7 @@ class AsyncResources:
 
     @cached_property
     def calls(self) -> AsyncCallsResource:
-        """Calls of the modems: history, outgoing calls."""
+        """Calls of the modems: history, outgoing calls, transcripts."""
         return AsyncCallsResource(cast("AsyncAPIClient", cast(Any, self)))
 
     @cached_property

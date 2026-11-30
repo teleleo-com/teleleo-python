@@ -64,6 +64,8 @@ class CallScenariosResource(SyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return self._client._get_page(
             "/call-scenario",
@@ -119,6 +121,8 @@ class CallScenariosResource(SyncAPIResource):
         CALL_SCENARIO_MANAGEMENT_DONGLE_NOT_SUPPORTED_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_ALREADY_HAS_ACTIVE_SCENARIO_EXCEPTION, TMP_FILE_NOT_FOUND,
         CALL_SCENARIO_MANAGEMENT_CONTACT_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -157,6 +161,8 @@ class CallScenariosResource(SyncAPIResource):
           call_scenario_id: Call scenario id
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = self._client._request(
             "GET",
@@ -203,6 +209,8 @@ class CallScenariosResource(SyncAPIResource):
         CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION, TMP_FILE_NOT_FOUND,
         CALL_SCENARIO_MANAGEMENT_CONTACT_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_ALREADY_HAS_ACTIVE_SCENARIO_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -243,6 +251,8 @@ class CallScenariosResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_UNAVAILABLE_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -274,6 +284,8 @@ class CallScenariosResource(SyncAPIResource):
         CALL_SCENARIO_MANAGEMENT_DONGLE_HAS_SIP_TYPE_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
         CALL_SCENARIO_MANAGEMENT_DONGLE_NOT_SUPPORTED_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -332,6 +344,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return await self._client._get_page(
             "/call-scenario",
@@ -387,6 +401,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
         CALL_SCENARIO_MANAGEMENT_DONGLE_NOT_SUPPORTED_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_ALREADY_HAS_ACTIVE_SCENARIO_EXCEPTION, TMP_FILE_NOT_FOUND,
         CALL_SCENARIO_MANAGEMENT_CONTACT_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -425,6 +441,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
           call_scenario_id: Call scenario id
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = await self._client._request(
             "GET",
@@ -471,6 +489,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
         CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION, TMP_FILE_NOT_FOUND,
         CALL_SCENARIO_MANAGEMENT_CONTACT_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_ALREADY_HAS_ACTIVE_SCENARIO_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -511,6 +531,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_UNAVAILABLE_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "DELETE",
@@ -542,6 +564,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
         CALL_SCENARIO_MANAGEMENT_DONGLE_HAS_SIP_TYPE_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
         CALL_SCENARIO_MANAGEMENT_DONGLE_NOT_SUPPORTED_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",

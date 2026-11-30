@@ -66,6 +66,8 @@ class RedirectionsResource(SyncAPIResource):
           redirection_type_ids: Array of integers representing Redirection type IDs
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return self._client._get_page(
             "/redirection",
@@ -109,7 +111,9 @@ class RedirectionsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARAMS_NOT_VALID_EXCEPTION,
         CONDITION_NOT_VALID_EXCEPTION, DONGLE_NOT_FOUND,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "POST",
@@ -139,6 +143,8 @@ class RedirectionsResource(SyncAPIResource):
           redirection_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = self._client._request(
             "GET",
@@ -172,7 +178,9 @@ class RedirectionsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION,
         PARAMS_NOT_VALID_EXCEPTION, CONDITION_NOT_VALID_EXCEPTION, DONGLE_NOT_FOUND,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -202,6 +210,8 @@ class RedirectionsResource(SyncAPIResource):
           redirection_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -261,6 +271,8 @@ class AsyncRedirectionsResource(AsyncAPIResource):
           redirection_type_ids: Array of integers representing Redirection type IDs
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         return await self._client._get_page(
             "/redirection",
@@ -304,7 +316,9 @@ class AsyncRedirectionsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARAMS_NOT_VALID_EXCEPTION,
         CONDITION_NOT_VALID_EXCEPTION, DONGLE_NOT_FOUND,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -334,6 +348,8 @@ class AsyncRedirectionsResource(AsyncAPIResource):
           redirection_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.view``.
         """
         data = await self._client._request(
             "GET",
@@ -367,7 +383,9 @@ class AsyncRedirectionsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION,
         PARAMS_NOT_VALID_EXCEPTION, CONDITION_NOT_VALID_EXCEPTION, DONGLE_NOT_FOUND,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -397,6 +415,8 @@ class AsyncRedirectionsResource(AsyncAPIResource):
           redirection_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``automation.manage``.
         """
         data = await self._client._request(
             "DELETE",

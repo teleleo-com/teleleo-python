@@ -39,6 +39,8 @@ class SocksProxiesResource(SyncAPIResource):
           limit: Number of items per page, 1 to 1000.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.view``.
         """
         return self._client._get_page(
             "/dongle-socks-proxy",
@@ -73,6 +75,8 @@ class SocksProxiesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, PASSWORD_TOO_SHORT_EXCEPTION,
         ALLOWED_IPS_NOT_VALID_EXCEPTION, DONGLE_SOCKS_PROXY_ALREADY_EXISTS_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.manage``.
         """
         data = self._client._request(
             "POST",
@@ -102,6 +106,8 @@ class SocksProxiesResource(SyncAPIResource):
           dongle_socks_proxy_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_SOCKS_PROXY_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.view``.
         """
         data = self._client._request(
             "GET",
@@ -136,6 +142,8 @@ class SocksProxiesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_SOCKS_PROXY_NOT_FOUND_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
         PASSWORD_TOO_SHORT_EXCEPTION, ALLOWED_IPS_NOT_VALID_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.manage``.
         """
         data = self._client._request(
             "PUT",
@@ -165,6 +173,8 @@ class SocksProxiesResource(SyncAPIResource):
           dongle_socks_proxy_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_SOCKS_PROXY_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.manage``.
         """
         data = self._client._request(
             "DELETE",
@@ -201,6 +211,8 @@ class AsyncSocksProxiesResource(AsyncAPIResource):
           limit: Number of items per page, 1 to 1000.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.view``.
         """
         return await self._client._get_page(
             "/dongle-socks-proxy",
@@ -235,6 +247,8 @@ class AsyncSocksProxiesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, PASSWORD_TOO_SHORT_EXCEPTION,
         ALLOWED_IPS_NOT_VALID_EXCEPTION, DONGLE_SOCKS_PROXY_ALREADY_EXISTS_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.manage``.
         """
         data = await self._client._request(
             "POST",
@@ -264,6 +278,8 @@ class AsyncSocksProxiesResource(AsyncAPIResource):
           dongle_socks_proxy_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_SOCKS_PROXY_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.view``.
         """
         data = await self._client._request(
             "GET",
@@ -298,6 +314,8 @@ class AsyncSocksProxiesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_SOCKS_PROXY_NOT_FOUND_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE,
         PASSWORD_TOO_SHORT_EXCEPTION, ALLOWED_IPS_NOT_VALID_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.manage``.
         """
         data = await self._client._request(
             "PUT",
@@ -327,6 +345,8 @@ class AsyncSocksProxiesResource(AsyncAPIResource):
           dongle_socks_proxy_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_SOCKS_PROXY_NOT_FOUND_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``network.manage``.
         """
         data = await self._client._request(
             "DELETE",
