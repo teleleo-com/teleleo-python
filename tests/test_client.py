@@ -10,7 +10,7 @@ import respx
 
 import teleleo
 from teleleo import AsyncTeleleo, Teleleo
-from teleleo.types import SmsType
+from teleleo.types import PlanCatalog, SmsType
 
 BASE_URL = "https://api.example.test/react_api"
 
@@ -43,10 +43,31 @@ def test_api_key_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.base_url == "https://app.teleleo.com/react_api"
 
 
+@respx.mock
 def test_missing_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("TELELEO_API_KEY", raising=False)
-    with pytest.raises(teleleo.TeleleoError, match="TELELEO_API_KEY"):
-        Teleleo()
+    route = respx.get(f"{BASE_URL}/dongle").mock(return_value=httpx.Response(200, json={"data": {"dongles": []}}))
+    client = Teleleo(base_url=BASE_URL)  # allowed: plans.get_catalog() needs no key
+    assert client.api_key is None
+    with pytest.raises(teleleo.TeleleoError, match="GET /dongle needs an API key.*TELELEO_API_KEY"):
+        client.dongles.list()
+    assert route.call_count == 0  # refused before anything is sent
+    assert client.with_options(api_key="later-key").api_key == "later-key"
+
+
+def test_empty_api_key_is_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TELELEO_API_KEY", "")
+    assert Teleleo().api_key is None
+    assert Teleleo(api_key="").api_key is None
+
+
+@respx.mock
+def test_api_key_in_default_headers(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = respx.get(f"{BASE_URL}/dongle/1").mock(return_value=httpx.Response(200, json={"data": {"dongle_id": 1}}))
+    client = Teleleo(base_url=BASE_URL, default_headers={"auth-key": "header-key"})
+    assert client.dongles.get(1).dongle_id == 1
+    assert route.calls.last.request.headers["auth-key"] == "header-key"
 
 
 def test_base_url_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -310,6 +331,139 @@ def test_500_is_not_retried(client: Teleleo) -> None:
     assert route.call_count == 1
 
 
+# --------------------------------------------------------------------------------------------- plans
+
+PLAN_CATALOG = {
+    "currency": "EUR",
+    "subscriptions": [
+        {
+            "plan": "monthly",
+            "name": "Monthly",
+            "period_type": "month",
+            "period": 1,
+            "price": "12.00",
+            "features": ["SMS and calls of your SIM from the web and the app"],
+        }
+    ],
+    "products": [
+        {
+            "handle": "teleleo-modem",
+            "title": "Teleleo Modem",
+            "price": "40.10",
+            "subscription_months": None,
+            "features": [],
+            "url": "https://teleleo.com/products/teleleo-modem",
+            "is_available": True,
+        }
+    ],
+    "updated_at": "2026-11-30 21:00:00",
+}
+
+
+@respx.mock
+def test_plans_without_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
+    catalog = Teleleo(base_url=BASE_URL).plans.get_catalog(currency="EUR")
+    request = route.calls.last.request
+    assert "auth-key" not in request.headers
+    assert request.url.params["currency"] == "EUR"
+    assert isinstance(catalog, PlanCatalog) and catalog.currency == "EUR"
+    assert catalog.subscriptions[0].price == "12.00"  # prices stay decimal strings
+    assert catalog.products[0].price == "40.10" and catalog.products[0].subscription_months is None
+    assert catalog.updated_at == dt.datetime(2026, 11, 30, 21, tzinfo=dt.timezone.utc)
+
+
+@respx.mock
+def test_copy_of_keyless_client_stays_keyless(monkeypatch: pytest.MonkeyPatch) -> None:
+    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    from_env = Teleleo(base_url=BASE_URL)  # no key in the environment
+    monkeypatch.setenv("TELELEO_API_KEY", "env-key")
+    explicit = Teleleo(api_key="", base_url=BASE_URL)  # no key on purpose, although TELELEO_API_KEY is set
+    assert from_env.api_key is None and explicit.api_key is None
+    for client in (from_env, explicit):
+        copy = client.with_options(timeout=5, max_retries=0)
+        assert copy.api_key is None  # TELELEO_API_KEY is not read again for a copy
+        copy.plans.get_catalog()
+        assert "auth-key" not in route.calls.last.request.headers
+        with pytest.raises(teleleo.TeleleoError, match="needs an API key"):
+            copy.dongles.get(1)
+        assert client.with_options(api_key="later-key").api_key == "later-key"
+
+
+async def test_async_copy_of_keyless_client_stays_keyless(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TELELEO_API_KEY", "env-key")
+    client = AsyncTeleleo(api_key="", base_url=BASE_URL)
+    copy = client.with_options(max_retries=0)
+    assert client.api_key is None and copy.api_key is None
+    with pytest.raises(teleleo.TeleleoError, match="needs an API key"):
+        await copy.dongles.get(1)
+    assert client.with_options(api_key="later-key").api_key == "later-key"
+
+
+@respx.mock
+def test_plans_default_currency_and_key(client: Teleleo) -> None:
+    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
+    client.plans.get_catalog()
+    request = route.calls.last.request
+    assert "currency" not in request.url.params  # the API defaults to GBP
+    assert request.headers["auth-key"] == "test-key"  # a key the client has is still sent
+
+
+@respx.mock
+def test_plans_invalid_key(client: Teleleo) -> None:
+    respx.get(f"{BASE_URL}/plan").mock(
+        return_value=httpx.Response(401, json={"is_successful": False, "error_message": "UNAUTHORIZED_EXCEPTION"})
+    )
+    with pytest.raises(teleleo.AuthenticationError):
+        client.plans.get_catalog()
+
+
+@respx.mock
+def test_plans_currency_not_supported(client: Teleleo) -> None:
+    route = respx.get(f"{BASE_URL}/plan").mock(
+        return_value=httpx.Response(
+            400, json={"is_successful": False, "code": 400, "error_message": "PLAN_CURRENCY_NOT_SUPPORTED"}
+        )
+    )
+    with pytest.raises(teleleo.BadRequestError) as info:
+        client.plans.get_catalog(currency="USD")  # type: ignore[arg-type]
+    assert info.value.error_message == "PLAN_CURRENCY_NOT_SUPPORTED"
+    assert route.calls.last.request.url.params["currency"] == "USD"
+    assert route.call_count == 1  # a 400 is not repeated
+
+
+def _plans_unavailable() -> httpx.Response:
+    return httpx.Response(
+        503,
+        headers={"retry-after": "30"},
+        json={"is_successful": False, "code": 503, "error_message": "PLAN_CATALOG_UNAVAILABLE"},
+    )
+
+
+@respx.mock
+def test_plans_unavailable_waits_for_retry_after(client: Teleleo, no_sleep: List[float]) -> None:
+    route = respx.get(f"{BASE_URL}/plan").mock(
+        side_effect=[_plans_unavailable(), httpx.Response(200, json={"data": PLAN_CATALOG})]
+    )
+    assert client.plans.get_catalog().currency == "EUR"
+    assert route.call_count == 2
+    assert no_sleep == [30.0]
+
+
+@respx.mock
+def test_plans_unavailable_raises_when_retries_are_spent(client: Teleleo, no_sleep: List[float]) -> None:
+    route = respx.get(f"{BASE_URL}/plan").mock(side_effect=lambda request: _plans_unavailable())
+    with pytest.raises(teleleo.InternalServerError) as info:
+        client.plans.get_catalog()
+    assert route.call_count == 3
+    assert no_sleep == [30.0, 30.0]
+    assert info.value.status_code == 503
+    assert info.value.error_message == "PLAN_CATALOG_UNAVAILABLE"
+    assert info.value.response.headers["retry-after"] == "30"
+
+
 # --------------------------------------------------------------------------------------------- async
 
 
@@ -340,6 +494,21 @@ async def test_async_rate_limit_waits_for_retry_after(no_sleep: List[float]) -> 
         assert (await client.dongles.get(1)).dongle_id == 1
     assert route.call_count == 2
     assert no_sleep == [5.0]
+
+
+@respx.mock
+async def test_async_plans_without_key(monkeypatch: pytest.MonkeyPatch, no_sleep: List[float]) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = respx.get(f"{BASE_URL}/plan").mock(
+        side_effect=[_plans_unavailable(), httpx.Response(200, json={"data": PLAN_CATALOG})]
+    )
+    async with AsyncTeleleo(base_url=BASE_URL) as client:
+        catalog = await client.plans.get_catalog(currency="EUR")
+        with pytest.raises(teleleo.TeleleoError, match="needs an API key"):
+            await client.dongles.get(1)
+    assert catalog.products[0].handle == "teleleo-modem"
+    assert route.call_count == 2 and no_sleep == [30.0]
+    assert all("auth-key" not in call.request.headers for call in route.calls)
 
 
 def test_with_options_shares_connection_pool(client: Teleleo) -> None:

@@ -65,7 +65,8 @@ class RedirectionsResource(SyncAPIResource):
                 created_at descending, then the id descending.
           redirection_type_ids: Array of integers representing Redirection type IDs
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -142,7 +143,8 @@ class RedirectionsResource(SyncAPIResource):
         Args:
           redirection_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -209,7 +211,8 @@ class RedirectionsResource(SyncAPIResource):
         Args:
           redirection_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -270,7 +273,8 @@ class AsyncRedirectionsResource(AsyncAPIResource):
                 created_at descending, then the id descending.
           redirection_type_ids: Array of integers representing Redirection type IDs
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -347,7 +351,8 @@ class AsyncRedirectionsResource(AsyncAPIResource):
         Args:
           redirection_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -414,7 +419,8 @@ class AsyncRedirectionsResource(AsyncAPIResource):
         Args:
           redirection_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, REDIRECTION_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """

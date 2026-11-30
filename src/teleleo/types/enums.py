@@ -131,7 +131,8 @@ class DongleOnlineErrorCode(enum.IntEnum):
 class DongleOnlineStatus(enum.IntEnum):
     """
     1: Offline, 2: Online processing (connecting), 3: Error (see dongle_online_error_code_id), 4: Manual phone
-    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot)
+    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by
+    PUT /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem)
     """
 
     OFFLINE = 1
@@ -147,7 +148,10 @@ class DongleOnlineStatus(enum.IntEnum):
     UPDATING = 6
     """Updating"""
     REBOOTING = 7
-    """Rebooting (set at once by POST /dongle/{dongle_id}/reboot)"""
+    """
+    Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by PUT /dongle/{dongle_id}/setting/usb-
+    gateway when it sends the mode to the modem)
+    """
 
 
 class DongleSignalQuality(enum.IntEnum):

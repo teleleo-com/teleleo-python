@@ -64,7 +64,7 @@ class DonglesResource(SyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
           is_active: Filter by dongle active flag
-          is_short: Short mode: only dongle_id, name, number, is_trial, is_tariff_package_active,
+          is_short: Short mode: only dongle_id, name, number, is_trial, is_tariff_package_active, is_lifetime,
                 dongle_online_status, dongle_online_error_code_id, dongle_call_type_id and
                 is_wifi_extender_processing per modem; the cheapest call, also fit to check that the key
                 works.
@@ -115,13 +115,14 @@ class DonglesResource(SyncAPIResource):
         200 means the reboot is accepted, not done: dongle_online_status becomes 7 (REBOOTING) at once and
         goes back to an online or offline status when the modem returns. A repeated call while a reboot is in
         progress (about 180 s for the API stage, then the SMS stage) is a no-op that also answers 200. The
-        reboot is accepted regardless of the subscription and of the online state; track progress through
-        dongle_online_status in GET /dongle or GET /dongle/{dongle_id}.
+        reboot is accepted regardless of the online state (the subscription is needed, see Subscription);
+        track progress through dongle_online_status in GET /dongle or GET /dongle/{dongle_id}.
 
         Args:
           dongle_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -156,7 +157,8 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_CLIENT_LIST_DONGLE_OFFLINE_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_BUSY_EXCEPTION,
-        DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_UNAVAILABLE_EXCEPTION.
+        DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_UNAVAILABLE_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``network.view``.
 
@@ -190,7 +192,7 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
-        DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+        DONGLE_API_HTTP_RESPONSE_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -222,7 +224,7 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
-        DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+        DONGLE_API_HTTP_RESPONSE_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -255,7 +257,8 @@ class DonglesResource(SyncAPIResource):
           dongle_id: ID of the dongle
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        DONGLE_WIFI_INVALID_SSID_EXCEPTION, DONGLE_WIFI_INVALID_PASSWORD_EXCEPTION, DONGLE_WIFI_API_EXCEPTION.
+        DONGLE_WIFI_INVALID_SSID_EXCEPTION, DONGLE_WIFI_INVALID_PASSWORD_EXCEPTION, DONGLE_WIFI_API_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -327,7 +330,7 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_EXTENDER_LOCKED_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
-        DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+        DONGLE_API_HTTP_RESPONSE_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -392,13 +395,110 @@ class DonglesResource(SyncAPIResource):
           is_enabled: Enable (true) or disable (false) email when the modem goes offline
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        DONGLE_SETTING_NOT_FOUND.
+        DONGLE_SETTING_NOT_FOUND, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
         data = self._client._request(
             "PUT",
             f"/dongle/{path_param(dongle_id)}/setting/offline-notification",
+            body={"is_enabled": is_enabled},
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            extra_body=extra_body,
+            timeout=timeout,
+        )
+        return bool(isinstance(data, dict) and data.get("status"))
+
+    def update_wifi_isolation(
+        self,
+        dongle_id: int,
+        *,
+        is_enabled: bool,
+        extra_headers: Optional[Headers] = None,
+        extra_query: Optional[Query] = None,
+        extra_body: Optional[Body] = None,
+        timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+    ) -> bool:
+        """
+        Set Wi-Fi isolation.
+
+        Turns the Wi-Fi isolation of the modem on or off: devices on its Wi-Fi do not see each other or the
+        computer on USB. The modem is asked for its mode first, and the mode is sent to it in the same request
+        only when it reports another one. When the modem cannot be reached, answers an error, or loses the
+        answer and then does not report the new mode, the mode stays as it was and the answer is 400
+        DONGLE_WIFI_API_EXCEPTION. On a loaded modem the request takes up to 45 seconds. Shown as
+        dongle_setting.is_wifi_isolation_enabled in GET /dongle. Available from modem firmware 5.1.0; with
+        older firmware the mode is only saved and the answer is 200: the modem gets it when it connects with
+        5.1.0 or newer.
+
+        Args:
+          dongle_id: ID of the dongle
+          is_enabled: Isolate (true) or not (false) the devices on the Wi-Fi of the modem from each other and from
+                the computer on USB
+
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_SETTING_NOT_FOUND,
+        DONGLE_WIFI_API_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
+
+        Needs modem firmware 5.1.0 or later.
+        """
+        data = self._client._request(
+            "PUT",
+            f"/dongle/{path_param(dongle_id)}/setting/wifi-isolation",
+            body={"is_enabled": is_enabled},
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            extra_body=extra_body,
+            timeout=timeout,
+        )
+        return bool(isinstance(data, dict) and data.get("status"))
+
+    def update_usb_gateway(
+        self,
+        dongle_id: int,
+        *,
+        is_enabled: bool,
+        extra_headers: Optional[Headers] = None,
+        extra_query: Optional[Query] = None,
+        extra_body: Optional[Body] = None,
+        timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+    ) -> bool:
+        """
+        Set USB gateway mode.
+
+        Makes the modem the gateway of the computer plugged into it over USB, or not; off by default; shown as
+        dongle_setting.is_usb_gateway_enabled in GET /dongle. The value is sent to the modem at once: if the
+        modem cannot be reached or rejects the command, the saved value is put back (400
+        DONGLE_SETTING_API_EXCEPTION); if the firmware of the modem cannot turn the gateway off, it is put
+        back too (400 DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED). The modem takes the setting with a reboot:
+        after a change it reboots to apply it, even while a reboot is already in progress
+        (dongle_online_status 7 while it reboots). A value equal to the saved one is checked with the modem;
+        it is sent, and applied by a reboot, only when the modem reports another one. When the modem cannot be
+        reached for that check, the answer is 400 DONGLE_SETTING_API_EXCEPTION as well. The modem reports the
+        mode it has saved, not the one in effect: to apply a mode it has saved, reboot it (POST
+        /dongle/{dongle_id}/reboot). Available from modem firmware 5.1.0; older firmware answers 400
+        DONGLE_SETTING_API_EXCEPTION.
+
+        Args:
+          dongle_id: ID of the dongle
+          is_enabled: True: the computer on USB goes online through the modem, with its default route and DNS.
+                False (the default): the modem gives the computer an address only, without a gateway and
+                DNS, and the computer keeps its own uplink.
+
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_SETTING_NOT_FOUND,
+        DONGLE_SETTING_API_EXCEPTION, DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED.
+
+        Capability the role of an organization API key needs: ``device.manage``.
+
+        Needs modem firmware 5.1.0 or later.
+        """
+        data = self._client._request(
+            "PUT",
+            f"/dongle/{path_param(dongle_id)}/setting/usb-gateway",
             body={"is_enabled": is_enabled},
             extra_headers=extra_headers,
             extra_query=extra_query,
@@ -429,7 +529,8 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
-        DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION.
+        DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -492,18 +593,22 @@ class DonglesResource(SyncAPIResource):
         Only the listed body fields are read; unknown fields are ignored. An omitted field keeps its value.
         The billing fields tariff_package_id, is_tariff_package_enabled, order_dongle_id, is_deleted and
         is_active and the field imei_fake are outside the public API: a body with any of them is refused as a
-        whole with 403 PUBLIC_API_FIELD_FORBIDDEN.
+        whole with 403 PUBLIC_API_FIELD_FORBIDDEN, whatever the role of the key. Switching dongle_call_type_id
+        to 1 (SIP) takes the call scenario off the modem first: a modem that does not take it off answers 400
+        DONGLE_ERROR_CALL_SCENARIO_NOT_REMOVED, and nothing is changed.
 
         Args:
           dongle_id: Identifier in the path
-          name: Display name of the modem.
+          name: Display name of the modem; an empty name, or one of spaces only, answers 400
+                REQUEST_VALIDATION_EXCEPTION.
           number: Phone number of the SIM in international format. Omit the field to keep the current number: null
                 does not clear it.
           is_mute_incoming_call: Reject incoming calls on the modem.
           dongle_call_type_id: How incoming calls are handled: 1 - SIP (softphone), 2 - call scenario.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND,
-        PUBLIC_API_FIELD_FORBIDDEN.
+        DONGLE_ERROR_CALL_SCENARIO_NOT_REMOVED, PUBLIC_API_FIELD_FORBIDDEN,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -544,7 +649,8 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
-        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -579,7 +685,8 @@ class DonglesResource(SyncAPIResource):
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
-        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -618,7 +725,8 @@ class DonglesResource(SyncAPIResource):
                 with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional seconds
                 allowed); any other value answers 400 PARSING_DATE_TIME_EXCEPTION.
 
-        Error codes (``error_message``): PARSING_DATE_TIME_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND.
+        Error codes (``error_message``): PARSING_DATE_TIME_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -675,7 +783,7 @@ class AsyncDonglesResource(AsyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
           is_active: Filter by dongle active flag
-          is_short: Short mode: only dongle_id, name, number, is_trial, is_tariff_package_active,
+          is_short: Short mode: only dongle_id, name, number, is_trial, is_tariff_package_active, is_lifetime,
                 dongle_online_status, dongle_online_error_code_id, dongle_call_type_id and
                 is_wifi_extender_processing per modem; the cheapest call, also fit to check that the key
                 works.
@@ -726,13 +834,14 @@ class AsyncDonglesResource(AsyncAPIResource):
         200 means the reboot is accepted, not done: dongle_online_status becomes 7 (REBOOTING) at once and
         goes back to an online or offline status when the modem returns. A repeated call while a reboot is in
         progress (about 180 s for the API stage, then the SMS stage) is a no-op that also answers 200. The
-        reboot is accepted regardless of the subscription and of the online state; track progress through
-        dongle_online_status in GET /dongle or GET /dongle/{dongle_id}.
+        reboot is accepted regardless of the online state (the subscription is needed, see Subscription);
+        track progress through dongle_online_status in GET /dongle or GET /dongle/{dongle_id}.
 
         Args:
           dongle_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -767,7 +876,8 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_CLIENT_LIST_DONGLE_OFFLINE_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_BUSY_EXCEPTION,
-        DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_UNAVAILABLE_EXCEPTION.
+        DONGLE_WIFI_CLIENT_LIST_NOT_SUPPORTED_EXCEPTION, DONGLE_WIFI_CLIENT_LIST_DONGLE_UNAVAILABLE_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``network.view``.
 
@@ -801,7 +911,7 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
-        DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+        DONGLE_API_HTTP_RESPONSE_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -833,7 +943,7 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_ALREADY_IN_THE_SAME_STATUS_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
-        DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+        DONGLE_API_HTTP_RESPONSE_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -866,7 +976,8 @@ class AsyncDonglesResource(AsyncAPIResource):
           dongle_id: ID of the dongle
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        DONGLE_WIFI_INVALID_SSID_EXCEPTION, DONGLE_WIFI_INVALID_PASSWORD_EXCEPTION, DONGLE_WIFI_API_EXCEPTION.
+        DONGLE_WIFI_INVALID_SSID_EXCEPTION, DONGLE_WIFI_INVALID_PASSWORD_EXCEPTION, DONGLE_WIFI_API_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -938,7 +1049,7 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_WIFI_EXTENDER_LOCKED_EXCEPTION, DONGLE_API_CONNECTION_EXCEPTION,
-        DONGLE_API_HTTP_RESPONSE_EXCEPTION.
+        DONGLE_API_HTTP_RESPONSE_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -1003,13 +1114,110 @@ class AsyncDonglesResource(AsyncAPIResource):
           is_enabled: Enable (true) or disable (false) email when the modem goes offline
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        DONGLE_SETTING_NOT_FOUND.
+        DONGLE_SETTING_NOT_FOUND, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
         data = await self._client._request(
             "PUT",
             f"/dongle/{path_param(dongle_id)}/setting/offline-notification",
+            body={"is_enabled": is_enabled},
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            extra_body=extra_body,
+            timeout=timeout,
+        )
+        return bool(isinstance(data, dict) and data.get("status"))
+
+    async def update_wifi_isolation(
+        self,
+        dongle_id: int,
+        *,
+        is_enabled: bool,
+        extra_headers: Optional[Headers] = None,
+        extra_query: Optional[Query] = None,
+        extra_body: Optional[Body] = None,
+        timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+    ) -> bool:
+        """
+        Set Wi-Fi isolation.
+
+        Turns the Wi-Fi isolation of the modem on or off: devices on its Wi-Fi do not see each other or the
+        computer on USB. The modem is asked for its mode first, and the mode is sent to it in the same request
+        only when it reports another one. When the modem cannot be reached, answers an error, or loses the
+        answer and then does not report the new mode, the mode stays as it was and the answer is 400
+        DONGLE_WIFI_API_EXCEPTION. On a loaded modem the request takes up to 45 seconds. Shown as
+        dongle_setting.is_wifi_isolation_enabled in GET /dongle. Available from modem firmware 5.1.0; with
+        older firmware the mode is only saved and the answer is 200: the modem gets it when it connects with
+        5.1.0 or newer.
+
+        Args:
+          dongle_id: ID of the dongle
+          is_enabled: Isolate (true) or not (false) the devices on the Wi-Fi of the modem from each other and from
+                the computer on USB
+
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_SETTING_NOT_FOUND,
+        DONGLE_WIFI_API_EXCEPTION.
+
+        Capability the role of an organization API key needs: ``device.manage``.
+
+        Needs modem firmware 5.1.0 or later.
+        """
+        data = await self._client._request(
+            "PUT",
+            f"/dongle/{path_param(dongle_id)}/setting/wifi-isolation",
+            body={"is_enabled": is_enabled},
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            extra_body=extra_body,
+            timeout=timeout,
+        )
+        return bool(isinstance(data, dict) and data.get("status"))
+
+    async def update_usb_gateway(
+        self,
+        dongle_id: int,
+        *,
+        is_enabled: bool,
+        extra_headers: Optional[Headers] = None,
+        extra_query: Optional[Query] = None,
+        extra_body: Optional[Body] = None,
+        timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+    ) -> bool:
+        """
+        Set USB gateway mode.
+
+        Makes the modem the gateway of the computer plugged into it over USB, or not; off by default; shown as
+        dongle_setting.is_usb_gateway_enabled in GET /dongle. The value is sent to the modem at once: if the
+        modem cannot be reached or rejects the command, the saved value is put back (400
+        DONGLE_SETTING_API_EXCEPTION); if the firmware of the modem cannot turn the gateway off, it is put
+        back too (400 DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED). The modem takes the setting with a reboot:
+        after a change it reboots to apply it, even while a reboot is already in progress
+        (dongle_online_status 7 while it reboots). A value equal to the saved one is checked with the modem;
+        it is sent, and applied by a reboot, only when the modem reports another one. When the modem cannot be
+        reached for that check, the answer is 400 DONGLE_SETTING_API_EXCEPTION as well. The modem reports the
+        mode it has saved, not the one in effect: to apply a mode it has saved, reboot it (POST
+        /dongle/{dongle_id}/reboot). Available from modem firmware 5.1.0; older firmware answers 400
+        DONGLE_SETTING_API_EXCEPTION.
+
+        Args:
+          dongle_id: ID of the dongle
+          is_enabled: True: the computer on USB goes online through the modem, with its default route and DNS.
+                False (the default): the modem gives the computer an address only, without a gateway and
+                DNS, and the computer keeps its own uplink.
+
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_SETTING_NOT_FOUND,
+        DONGLE_SETTING_API_EXCEPTION, DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED.
+
+        Capability the role of an organization API key needs: ``device.manage``.
+
+        Needs modem firmware 5.1.0 or later.
+        """
+        data = await self._client._request(
+            "PUT",
+            f"/dongle/{path_param(dongle_id)}/setting/usb-gateway",
             body={"is_enabled": is_enabled},
             extra_headers=extra_headers,
             extra_query=extra_query,
@@ -1040,7 +1248,8 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
-        DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION.
+        DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -1103,18 +1312,22 @@ class AsyncDonglesResource(AsyncAPIResource):
         Only the listed body fields are read; unknown fields are ignored. An omitted field keeps its value.
         The billing fields tariff_package_id, is_tariff_package_enabled, order_dongle_id, is_deleted and
         is_active and the field imei_fake are outside the public API: a body with any of them is refused as a
-        whole with 403 PUBLIC_API_FIELD_FORBIDDEN.
+        whole with 403 PUBLIC_API_FIELD_FORBIDDEN, whatever the role of the key. Switching dongle_call_type_id
+        to 1 (SIP) takes the call scenario off the modem first: a modem that does not take it off answers 400
+        DONGLE_ERROR_CALL_SCENARIO_NOT_REMOVED, and nothing is changed.
 
         Args:
           dongle_id: Identifier in the path
-          name: Display name of the modem.
+          name: Display name of the modem; an empty name, or one of spaces only, answers 400
+                REQUEST_VALIDATION_EXCEPTION.
           number: Phone number of the SIM in international format. Omit the field to keep the current number: null
                 does not clear it.
           is_mute_incoming_call: Reject incoming calls on the modem.
           dongle_call_type_id: How incoming calls are handled: 1 - SIP (softphone), 2 - call scenario.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND,
-        PUBLIC_API_FIELD_FORBIDDEN.
+        DONGLE_ERROR_CALL_SCENARIO_NOT_REMOVED, PUBLIC_API_FIELD_FORBIDDEN,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -1155,7 +1368,8 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
-        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -1190,7 +1404,8 @@ class AsyncDonglesResource(AsyncAPIResource):
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND,
         DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_HTTP_RESPONSE,
-        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT.
+        DONGLE_MANAGEMENT_API_ERROR_IDENTIFIER_INVALID_CONTENT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -1229,7 +1444,8 @@ class AsyncDonglesResource(AsyncAPIResource):
                 with an offset (`2020-01-01T00:00:00Z`, `2020-01-01T03:00:00+03:00`, fractional seconds
                 allowed); any other value answers 400 PARSING_DATE_TIME_EXCEPTION.
 
-        Error codes (``error_message``): PARSING_DATE_TIME_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND.
+        Error codes (``error_message``): PARSING_DATE_TIME_EXCEPTION, DONGLE_ERROR_DONGLE_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """

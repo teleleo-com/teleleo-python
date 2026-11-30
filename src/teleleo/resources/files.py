@@ -32,7 +32,8 @@ class FilesResource(SyncAPIResource):
         Downloads a file of the account: a call recording, or the audio of a call scenario or a mailing. The
         file_id comes from those objects (file_id, call_scenario_file_id).
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -65,7 +66,8 @@ class FilesResource(SyncAPIResource):
                 turn it off for this one). Percent-encode only characters of the file name that are not
                 allowed in a path segment.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, TMP_FILE_NOT_FOUND.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, TMP_FILE_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -105,7 +107,7 @@ class FilesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_ERROR_IDENTIFIER_EMPTY_FIELDS,
         FILE_ERROR_FILE_NOT_VALID_BASE_64, FILE_ERROR_FILE_WRONG_TYPE, FILE_ERROR_FILE_NOT_VALID_SIZE,
         FILE_ERROR_CONVERT_TO_DONGLE_AUDIO, FILE_ERROR_DONGLE_AUDIO_TOO_LARGE,
-        FILE_ERROR_IDENTIFIER_UNKNOWN_SCENARIO.
+        FILE_ERROR_IDENTIFIER_UNKNOWN_SCENARIO, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -143,7 +145,8 @@ class FilesResource(SyncAPIResource):
 
         Error codes (``error_message``): RATE_LIMIT_EXCEEDED, FILE_GENERATE_SPEECH_IDENTIFIER_EMPTY_FIELDS,
         FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_VOICE,
-        FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_LANGUAGE, FILE_GENERATE_SPEECH_IDENTIFIER_LONG_TEXT.
+        FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_LANGUAGE, FILE_GENERATE_SPEECH_IDENTIFIER_LONG_TEXT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -176,7 +179,8 @@ class AsyncFilesResource(AsyncAPIResource):
         Downloads a file of the account: a call recording, or the audio of a call scenario or a mailing. The
         file_id comes from those objects (file_id, call_scenario_file_id).
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -209,7 +213,8 @@ class AsyncFilesResource(AsyncAPIResource):
                 turn it off for this one). Percent-encode only characters of the file name that are not
                 allowed in a path segment.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, TMP_FILE_NOT_FOUND.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, TMP_FILE_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -249,7 +254,7 @@ class AsyncFilesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_ERROR_IDENTIFIER_EMPTY_FIELDS,
         FILE_ERROR_FILE_NOT_VALID_BASE_64, FILE_ERROR_FILE_WRONG_TYPE, FILE_ERROR_FILE_NOT_VALID_SIZE,
         FILE_ERROR_CONVERT_TO_DONGLE_AUDIO, FILE_ERROR_DONGLE_AUDIO_TOO_LARGE,
-        FILE_ERROR_IDENTIFIER_UNKNOWN_SCENARIO.
+        FILE_ERROR_IDENTIFIER_UNKNOWN_SCENARIO, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -287,7 +292,8 @@ class AsyncFilesResource(AsyncAPIResource):
 
         Error codes (``error_message``): RATE_LIMIT_EXCEEDED, FILE_GENERATE_SPEECH_IDENTIFIER_EMPTY_FIELDS,
         FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_VOICE,
-        FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_LANGUAGE, FILE_GENERATE_SPEECH_IDENTIFIER_LONG_TEXT.
+        FILE_GENERATE_SPEECH_IDENTIFIER_NOT_ALLOWED_LANGUAGE, FILE_GENERATE_SPEECH_IDENTIFIER_LONG_TEXT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """

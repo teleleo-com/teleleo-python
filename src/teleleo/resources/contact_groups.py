@@ -48,7 +48,8 @@ class ContactGroupsResource(SyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.view``.
         """
@@ -89,7 +90,8 @@ class ContactGroupsResource(SyncAPIResource):
           contact_ids: Contacts of the group; send an empty array for none. Replaces the current set on update.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
-        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.manage``.
         """
@@ -120,7 +122,8 @@ class ContactGroupsResource(SyncAPIResource):
         Args:
           contact_group_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.view``.
         """
@@ -154,7 +157,8 @@ class ContactGroupsResource(SyncAPIResource):
           contact_ids: Contacts of the group; send an empty array for none. Replaces the current set on update.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
-        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.manage``.
         """
@@ -187,7 +191,8 @@ class ContactGroupsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
         CONTACT_GROUP_ERROR_REDIRECTS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP,
-        CONTACT_GROUP_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP.
+        CONTACT_GROUP_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.manage``.
         """
@@ -233,7 +238,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.view``.
         """
@@ -274,7 +280,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
           contact_ids: Contacts of the group; send an empty array for none. Replaces the current set on update.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
-        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.manage``.
         """
@@ -305,7 +312,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
         Args:
           contact_group_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.view``.
         """
@@ -339,7 +347,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
           contact_ids: Contacts of the group; send an empty array for none. Replaces the current set on update.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
-        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT.
+        CONTACT_GROUP_ERROR_WITH_SAME_NAME_ALREADY_EXIST, CONTACT_GROUP_ERROR_INVALID_CONTACT,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.manage``.
         """
@@ -372,7 +381,8 @@ class AsyncContactGroupsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CONTACT_GROUP_NOT_FOUND_EXCEPTION,
         CONTACT_GROUP_ERROR_REDIRECTS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP,
-        CONTACT_GROUP_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP.
+        CONTACT_GROUP_ERROR_MAILINGS_ARE_PRESENT_WHILE_DELETING_CONTACT_GROUP,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``contact.manage``.
         """

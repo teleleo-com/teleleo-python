@@ -46,7 +46,8 @@ class UssdResource(SyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -115,7 +116,7 @@ class UssdResource(SyncAPIResource):
           ussd_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        USSD_NOT_FOUND_EXCEPTION.
+        USSD_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -147,7 +148,7 @@ class UssdResource(SyncAPIResource):
           ussd_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        USSD_NOT_FOUND_EXCEPTION.
+        USSD_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -176,7 +177,8 @@ class UssdResource(SyncAPIResource):
         Args:
           dongle_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -220,7 +222,8 @@ class AsyncUssdResource(AsyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -289,7 +292,7 @@ class AsyncUssdResource(AsyncAPIResource):
           ussd_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        USSD_NOT_FOUND_EXCEPTION.
+        USSD_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -321,7 +324,7 @@ class AsyncUssdResource(AsyncAPIResource):
           ussd_id: Identifier in the path
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        USSD_NOT_FOUND_EXCEPTION.
+        USSD_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -350,7 +353,8 @@ class AsyncUssdResource(AsyncAPIResource):
         Args:
           dongle_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """

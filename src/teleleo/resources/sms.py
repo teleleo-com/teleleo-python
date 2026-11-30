@@ -47,7 +47,9 @@ class SmsResource(SyncAPIResource):
           scheduled_at: When to send the SMS, in UTC: `YYYY-MM-DD hh:mm:ss` (for example 2023-01-01 11:11:11),
                 without a T, an offset or fractional seconds. Omitted, null or an empty string sends now.
                 A value in another format is refused with error_message PARSING_DATE_TIME_EXCEPTION.
-          callback_url: Optional callback URL for status updates
+          callback_url: Optional callback URL for status updates; an http or https URL of a public host, so an
+                address of a private network, a single-label or internal name and any other scheme are a
+                400 SMS_ERROR_IDENTIFIER_INVALID_CALLBACK_URL.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, SMS_ERROR_INVALID_RECEIVER_NUMBER,
@@ -177,7 +179,8 @@ class SmsResource(SyncAPIResource):
           page: Page number, 0-based.
           limit: Number of items per page, 1 to 1000.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -233,7 +236,7 @@ class SmsResource(SyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -298,7 +301,7 @@ class SmsResource(SyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -339,7 +342,8 @@ class SmsResource(SyncAPIResource):
           dongle_id: Identifier in the path
           sms_id: Identifier in the path
 
-        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -380,7 +384,8 @@ class SmsResource(SyncAPIResource):
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND, DONGLE_ERROR_DONGLE_NOT_FOUND,
         CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND, SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE,
         SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
-        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, PARSING_DATE_TIME_EXCEPTION.
+        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.send``.
         """
@@ -420,7 +425,8 @@ class SmsResource(SyncAPIResource):
           dongle_id: Identifier in the path
           sms_id: Identifier in the path
 
-        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.send``.
         """
@@ -464,7 +470,9 @@ class AsyncSmsResource(AsyncAPIResource):
           scheduled_at: When to send the SMS, in UTC: `YYYY-MM-DD hh:mm:ss` (for example 2023-01-01 11:11:11),
                 without a T, an offset or fractional seconds. Omitted, null or an empty string sends now.
                 A value in another format is refused with error_message PARSING_DATE_TIME_EXCEPTION.
-          callback_url: Optional callback URL for status updates
+          callback_url: Optional callback URL for status updates; an http or https URL of a public host, so an
+                address of a private network, a single-label or internal name and any other scheme are a
+                400 SMS_ERROR_IDENTIFIER_INVALID_CALLBACK_URL.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
         DONGLE_NOT_FOUND_EXCEPTION, SMS_ERROR_INVALID_RECEIVER_NUMBER,
@@ -594,7 +602,8 @@ class AsyncSmsResource(AsyncAPIResource):
           page: Page number, 0-based.
           limit: Number of items per page, 1 to 1000.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -650,7 +659,7 @@ class AsyncSmsResource(AsyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -715,7 +724,7 @@ class AsyncSmsResource(AsyncAPIResource):
                 created_at descending, then the id descending.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE.
+        SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -756,7 +765,8 @@ class AsyncSmsResource(AsyncAPIResource):
           dongle_id: Identifier in the path
           sms_id: Identifier in the path
 
-        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.view``.
         """
@@ -797,7 +807,8 @@ class AsyncSmsResource(AsyncAPIResource):
         Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND, DONGLE_ERROR_DONGLE_NOT_FOUND,
         CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND, SMS_ERROR_IDENTIFIER_INVALID_SMS_TYPE,
         SMS_ERROR_IDENTIFIER_LONG_MESSAGE, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
-        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, PARSING_DATE_TIME_EXCEPTION.
+        SMS_ERROR_IDENTIFIER_INVALID_SCHEDULED_AT, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.send``.
         """
@@ -837,7 +848,8 @@ class AsyncSmsResource(AsyncAPIResource):
           dongle_id: Identifier in the path
           sms_id: Identifier in the path
 
-        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND.
+        Error codes (``error_message``): SMS_ERROR_ERROR_SMS_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``sms.send``.
         """

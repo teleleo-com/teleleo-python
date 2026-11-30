@@ -13,6 +13,7 @@ from .dongles import AsyncDonglesResource, DonglesResource
 from .files import AsyncFilesResource, FilesResource
 from .follow_up_sms_settings import AsyncFollowUpSmsSettingsResource, FollowUpSmsSettingsResource
 from .mailings import AsyncMailingsResource, MailingsResource
+from .plans import AsyncPlansResource, PlansResource
 from .public_vpn import AsyncPublicVpnResource, PublicVpnResource
 from .redirections import AsyncRedirectionsResource, RedirectionsResource
 from .sip_users import AsyncSipUsersResource, SipUsersResource
@@ -54,6 +55,8 @@ __all__ = [
     "AsyncSipUsersResource",
     "FilesResource",
     "AsyncFilesResource",
+    "PlansResource",
+    "AsyncPlansResource",
 ]
 
 
@@ -130,6 +133,14 @@ class SyncResources:
         """Downloads, temporary audio uploads and text-to-speech."""
         return FilesResource(cast("SyncAPIClient", cast(Any, self)))
 
+    @cached_property
+    def plans(self) -> PlansResource:
+        """
+        Prices of Teleleo: the subscriptions of the cabinet and the products of the store. Public, without a
+        key.
+        """
+        return PlansResource(cast("SyncAPIClient", cast(Any, self)))
+
 
 class AsyncResources:
     """Resource groups of the client."""
@@ -203,3 +214,11 @@ class AsyncResources:
     def files(self) -> AsyncFilesResource:
         """Downloads, temporary audio uploads and text-to-speech."""
         return AsyncFilesResource(cast("AsyncAPIClient", cast(Any, self)))
+
+    @cached_property
+    def plans(self) -> AsyncPlansResource:
+        """
+        Prices of Teleleo: the subscriptions of the cabinet and the products of the store. Public, without a
+        key.
+        """
+        return AsyncPlansResource(cast("AsyncAPIClient", cast(Any, self)))

@@ -6,6 +6,7 @@ Skipped unless TELELEO_LIVE_TESTS=1 and TELELEO_API_KEY are set. Nothing here se
 from __future__ import annotations
 
 import os
+import re
 
 import pytest
 
@@ -62,6 +63,13 @@ def test_pagination_matches_total(client: Teleleo) -> None:
         pytest.skip("not enough SMS to page through")
     second = first.get_next_page()
     assert {s.sms_id for s in first.items}.isdisjoint({s.sms_id for s in second.items})
+
+
+def test_plans_without_key() -> None:
+    catalog = Teleleo(api_key="", max_retries=1).plans.get_catalog(currency="EUR")
+    assert catalog.currency == "EUR"
+    for price in [s.price for s in catalog.subscriptions] + [p.price for p in catalog.products]:
+        assert re.fullmatch(r"\d+\.\d{2}", price)
 
 
 def test_errors(client: Teleleo) -> None:
