@@ -173,6 +173,13 @@ def _error(status: int, body: Any) -> httpx.Response:
         (403, {"error_message": "PUBLIC_API_ROUTE_FORBIDDEN"}, teleleo.PermissionDeniedError, None, []),
         (405, '"Error 405"', teleleo.APIStatusError, None, ["Error 405"]),
         (409, {"error_message": "CONFLICT"}, teleleo.ConflictError, "CONFLICT", []),
+        (
+            429,
+            {"error_message": "ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED"},
+            teleleo.RateLimitError,
+            "ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED",
+            [],
+        ),
         (500, "<html>oops</html>", teleleo.InternalServerError, None, []),
     ],
 )
@@ -254,6 +261,23 @@ def test_post_is_retried_on_429(client: Teleleo) -> None:
 
 
 @respx.mock
+def test_rate_limit_waits_for_retry_after_then_raises(client: Teleleo, no_sleep: List[float]) -> None:
+    route = respx.post(f"{BASE_URL}/dongle/1/outgoing-sms").mock(
+        return_value=httpx.Response(
+            429,
+            headers={"retry-after": "17"},
+            json={"is_successful": False, "code": 429, "error_message": "ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED"},
+        )
+    )
+    with pytest.raises(teleleo.RateLimitError) as info:
+        client.sms.send(1, number="+447700900123", message="hi")
+    assert route.call_count == 3
+    assert no_sleep == [17.0, 17.0]
+    assert info.value.error_message == "ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED"
+    assert info.value.response.headers["retry-after"] == "17"
+
+
+@respx.mock
 def test_post_is_retried_when_not_sent(client: Teleleo) -> None:
     route = respx.post(f"{BASE_URL}/dongle/1/reboot").mock(
         side_effect=[httpx.ConnectError("refused"), httpx.Response(200, json={"data": {"status": True}})]
@@ -302,6 +326,20 @@ async def test_async_client() -> None:
         assert dongle.name == "A"
         with pytest.raises(teleleo.NotFoundError):
             await client.contacts.get(2)
+
+
+@respx.mock
+async def test_async_rate_limit_waits_for_retry_after(no_sleep: List[float]) -> None:
+    route = respx.get(f"{BASE_URL}/dongle/1").mock(
+        side_effect=[
+            httpx.Response(429, headers={"retry-after": "5"}, json={"error_message": "X"}),
+            httpx.Response(200, json={"data": {"dongle_id": 1}}),
+        ]
+    )
+    async with AsyncTeleleo(api_key="k", base_url=BASE_URL) as client:
+        assert (await client.dongles.get(1)).dongle_id == 1
+    assert route.call_count == 2
+    assert no_sleep == [5.0]
 
 
 def test_with_options_shares_connection_pool(client: Teleleo) -> None:

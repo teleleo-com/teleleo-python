@@ -101,11 +101,15 @@ class BadRequestError(APIStatusError):
 
 
 class AuthenticationError(APIStatusError):
-    """401: the API key is missing or unknown, or the account is not active."""
+    """401: the API key is missing, unknown, revoked or expired, or the account is not active."""
 
 
 class PermissionDeniedError(APIStatusError):
-    """403: the request is outside the public API, or a field is not allowed."""
+    """403: the request is outside the public API, a field is not allowed, or the role of the key may not do it.
+
+    ``ORGANIZATION_CAPABILITY_FORBIDDEN``: the role of the organization API key does not have the capability the
+    method needs (the docstring of the method names it).
+    """
 
 
 class NotFoundError(APIStatusError):
@@ -121,7 +125,12 @@ class ConflictError(APIStatusError):
 
 
 class RateLimitError(APIStatusError):
-    """429: too many requests."""
+    """429: too many requests.
+
+    ``ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED``: the organization API key spent its reads or writes of the minute.
+    The client waits for ``Retry-After`` and repeats the request ``max_retries`` times before it raises this error;
+    ``response.headers["retry-after"]`` holds the seconds until the budget starts again.
+    """
 
 
 class InternalServerError(APIStatusError):
