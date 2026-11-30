@@ -97,7 +97,13 @@ class APIStatusError(APIError):
 
 
 class BadRequestError(APIStatusError):
-    """400: the request is invalid."""
+    """400: the request is invalid, or the modem it names may not be used.
+
+    ``BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE``: the API works only for modems with an active
+    subscription (a trial counts as one). A modem the request names has none, or no modem of the organization has
+    one. Paying for the modem in the cabinet opens the API again at once; ``is_tariff_package_active`` and
+    ``is_trial`` in ``dongles.list()`` tell which modems are paid.
+    """
 
 
 class AuthenticationError(APIStatusError):
@@ -128,13 +134,19 @@ class RateLimitError(APIStatusError):
     """429: too many requests.
 
     ``ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED``: the organization API key spent its reads or writes of the minute.
+    ``RATE_LIMIT_EXCEEDED``: the legacy user key spent the request budget of its owner (1200 requests a minute,
+    shared with the cabinet and the app), or ``files.generate_speech()`` spent its daily limit.
     The client waits for ``Retry-After`` and repeats the request ``max_retries`` times before it raises this error;
     ``response.headers["retry-after"]`` holds the seconds until the budget starts again.
     """
 
 
 class InternalServerError(APIStatusError):
-    """5xx: a failure on the Teleleo side. Retry later and quote ``request_id`` if it persists."""
+    """5xx: a failure on the Teleleo side. Retry later and quote ``request_id`` if it persists.
+
+    ``PLAN_CATALOG_UNAVAILABLE`` (503) of ``plans.get_catalog()``: the prices cannot be read now. The client waits for
+    ``Retry-After`` and repeats the request ``max_retries`` times before it raises this error.
+    """
 
 
 def _parse_error(response: httpx.Response) -> tuple[object, Optional[str], List[str], Optional[str]]:

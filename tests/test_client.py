@@ -189,6 +189,17 @@ def _error(status: int, body: Any) -> httpx.Response:
             "Bad request",
             [],
         ),
+        (
+            400,
+            {
+                "is_successful": False,
+                "code": 400,
+                "error_message": "BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE",
+            },
+            teleleo.BadRequestError,
+            "BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE",
+            [],
+        ),
         (404, {"error_message": "ROUTE_NOT_FOUND"}, teleleo.NotFoundError, "ROUTE_NOT_FOUND", []),
         (401, {"error_message": "UNAUTHORIZED"}, teleleo.AuthenticationError, "UNAUTHORIZED", []),
         (403, {"error_message": "PUBLIC_API_ROUTE_FORBIDDEN"}, teleleo.PermissionDeniedError, None, []),
@@ -201,7 +212,15 @@ def _error(status: int, body: Any) -> httpx.Response:
             "ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED",
             [],
         ),
+        (429, {"error_message": "RATE_LIMIT_EXCEEDED"}, teleleo.RateLimitError, "RATE_LIMIT_EXCEEDED", []),
         (500, "<html>oops</html>", teleleo.InternalServerError, None, []),
+        (
+            503,
+            {"is_successful": False, "code": 503, "error_message": "PLAN_CATALOG_UNAVAILABLE"},
+            teleleo.InternalServerError,
+            "PLAN_CATALOG_UNAVAILABLE",
+            [],
+        ),
     ],
 )
 @respx.mock
@@ -281,20 +300,22 @@ def test_post_is_retried_on_429(client: Teleleo) -> None:
     assert route.call_count == 2
 
 
+# The organization API key has its own limit; the legacy user key spends the request budget of its owner.
+@pytest.mark.parametrize("code", ["ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED", "RATE_LIMIT_EXCEEDED"])
 @respx.mock
-def test_rate_limit_waits_for_retry_after_then_raises(client: Teleleo, no_sleep: List[float]) -> None:
+def test_rate_limit_waits_for_retry_after_then_raises(client: Teleleo, no_sleep: List[float], code: str) -> None:
     route = respx.post(f"{BASE_URL}/dongle/1/outgoing-sms").mock(
         return_value=httpx.Response(
             429,
             headers={"retry-after": "17"},
-            json={"is_successful": False, "code": 429, "error_message": "ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED"},
+            json={"is_successful": False, "code": 429, "error_message": code},
         )
     )
     with pytest.raises(teleleo.RateLimitError) as info:
         client.sms.send(1, number="+447700900123", message="hi")
     assert route.call_count == 3
     assert no_sleep == [17.0, 17.0]
-    assert info.value.error_message == "ORGANIZATION_API_KEY_RATE_LIMIT_EXCEEDED"
+    assert info.value.error_message == code
     assert info.value.response.headers["retry-after"] == "17"
 
 
