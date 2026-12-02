@@ -41,6 +41,7 @@ RESOURCES: Dict[str, Tuple[str, str]] = {
     "socks_proxies": ("SocksProxies", "DongleSocksProxy"),
     "sip_users": ("SipUsers", "Sip"),
     "files": ("Files", "File"),
+    "pricing": ("Pricing", "Pricing"),
     "plans": ("Plans", "Plan"),
 }
 
@@ -132,7 +133,27 @@ OPERATIONS: Dict[str, Tuple[str, str]] = {
     "getTmpFile": ("files", "download_tmp"),
     "uploadTmpFile": ("files", "upload_tmp"),
     "generateSpeech": ("files", "generate_speech"),
+    "getPricing": ("pricing", "get"),
     "getPlanList": ("plans", "get_catalog"),
+}
+
+# Deprecated operation -> the operations to use instead, named in its DeprecationWarning and docstring.
+REPLACED_BY: Dict[str, List[str]] = {
+    "createMailing": ["createSmsMailing", "createCallMailing"],
+    "getPlanList": ["getPricing"],
+}
+
+# Fields the API no longer sends, kept on the model so code that reads them gets None instead of AttributeError:
+# model -> [(field, type, docstring)].
+REMOVED_FIELDS: Dict[str, List[Tuple[str, str, str]]] = {
+    "PlanCatalog": [
+        (
+            "currency",
+            "str",
+            "Removed from the API in 1.4.1, always None now. The currency of price is the currency argument of "
+            "plans.get_catalog() (GBP by default); every entry of prices names its own currency.",
+        )
+    ],
 }
 
 # Body fields whose name clashes with a path parameter: (operationId, field) -> Python argument name.
@@ -354,6 +375,12 @@ def ensure_model(name: str, schema: Dict[str, Any]) -> None:
                 description=prop_schema.get("description", ""),
             )
         )
+    for prop, type_, description in REMOVED_FIELDS.get(name, []):
+        if prop in (schema.get("properties") or {}):
+            sys.exit(f"{name}.{prop} is in the spec again; remove it from REMOVED_FIELDS")
+        model.fields.append(
+            ModelField(name=prop, alias=None, type_=type_, required=False, nullable=True, description=description)
+        )
 
 
 # --------------------------------------------------------------------------------------------- params
@@ -448,6 +475,8 @@ class Operation:
     capabilities: List[str] = field(default_factory=list)
     min_firmware: Optional[str] = None
     requires_key: bool = True
+    deprecated: bool = False
+    sunset: Optional[str] = None
 
 
 def requires_key(op: Dict[str, Any]) -> bool:
@@ -538,13 +567,16 @@ for path, path_item in spec["paths"].items():
             if p["in"] != "query":
                 continue
             query_names.append(p["name"])
+            description = p.get("description", "")
+            if "default" in (p.get("schema") or {}):
+                description = f"{description} Defaults to ``{p['schema']['default']}``.".strip()
             args.append(
                 Arg(
                     wire=p["name"],
                     name=py_name(p["name"]),
                     type_=param_type(p.get("schema") or {}, p["name"], in_method=True),
                     required=bool(p.get("required")),
-                    description=p.get("description", ""),
+                    description=description,
                     location="query",
                 )
             )
@@ -596,12 +628,39 @@ for path, path_item in spec["paths"].items():
                 capabilities=[capability] if isinstance(capability, str) else list(capability),
                 min_firmware=str(min_firmware) if min_firmware is not None else None,
                 requires_key=requires_key(op),
+                deprecated=bool(op.get("deprecated")),
+                sunset=str(op["x-sunset"]) if op.get("x-sunset") is not None else None,
             )
         )
 
 missing = set(OPERATIONS) - {o.op_id for o in OPS}
 if missing:
     sys.exit(f"OPERATIONS lists unknown operationIds: {sorted(missing)}")
+for op_id, replacements in REPLACED_BY.items():
+    if op_id not in OPERATIONS or any(r not in OPERATIONS for r in replacements):
+        sys.exit(f"REPLACED_BY names an unknown operationId: {op_id} -> {replacements}")
+
+
+def call_name(op_id: str, markdown: bool = False) -> str:
+    resource, method = OPERATIONS[op_id]
+    return f"`{resource}.{method}()`" if markdown else f"{resource}.{method}()"
+
+
+def deprecation_details(op: Operation, markdown: bool = False) -> str:
+    """What to use instead of a deprecated operation and when the API removes it."""
+    parts = []
+    replacements = REPLACED_BY.get(op.op_id)
+    if replacements:
+        parts.append("Use " + " or ".join(call_name(r, markdown) for r in replacements) + ".")
+    if op.sunset:
+        endpoint = f"`{op.http_method} {op.path}`" if markdown else f"{op.http_method} {op.path}"
+        parts.append(f"{endpoint} is removed in Teleleo API v2, not before {op.sunset}.")
+    return " ".join(parts)
+
+
+def deprecation_text(op: Operation) -> str:
+    """The message of the DeprecationWarning of a deprecated operation."""
+    return f"{call_name(op.op_id)} is deprecated. {deprecation_details(op)}".strip()
 
 
 # --------------------------------------------------------------------------------------------- emit: types
@@ -779,6 +838,11 @@ def method_doc(op: Operation) -> List[str]:
             "API answers 401 (``AuthenticationError``) when that key is not valid.",
             "        ",
         )
+    if op.deprecated:
+        details = deprecation_details(op)
+        out += [""] + wrap(
+            "Deprecated: a call emits ``DeprecationWarning``." + (f" {details}" if details else ""), "        "
+        )
     out.append('        """')
     return out
 
@@ -804,6 +868,8 @@ def method_lines(op: Operation, is_async: bool) -> List[str]:
     defn = "async def" if is_async else "def"
     out = [f"    {defn} {op.method_name}(", *sig, f"    ) -> {return_type}:"]
     out += method_doc(op)
+    if op.deprecated:
+        out.append(f"        warnings.warn({deprecation_text(op)!r}, DeprecationWarning, stacklevel=2)")
 
     aw = "await " if is_async else ""
     query = [a for a in op.args if a.location == "query"]
@@ -882,6 +948,8 @@ def emit_resource(attr: str) -> str:
     ]
     if "datetime." in text_all:
         imports.append("import datetime")
+    if any(o.deprecated for o in ops):
+        imports.append("import warnings")
     typing_names = {"Optional", "Union"}
     for name in ("Dict", "Iterable", "List"):
         if re.search(rf"\b{name}\[", text_all + " " + " ".join(o.return_type for o in ops)):
@@ -956,11 +1024,12 @@ def emit_resources_init() -> str:
 def emit_api_md() -> str:
     keyless = [f"`{o.resource}.{o.method_name}()`" for o in OPS if not o.requires_key]
     if keyless:
-        names = " and ".join(keyless)
+        names = ", ".join(keyless[:-1]) + " and " + keyless[-1] if len(keyless) > 1 else keyless[0]
+        need, it = ("need", "them") if len(keyless) > 1 else ("needs", "it")
         key_intro = (
             f"Every method except {names} needs the API key and sends it in the `auth-key` header; "
-            f"{names} needs no key (the Capability column says *no key*), so a client created without a key can "
-            "call it. "
+            f"{names} {need} no key (the Capability column says *no key*), so a client created without a key can "
+            f"call {it}. "
         )
     else:
         key_intro = "Every method sends the API key in the `auth-key` header. "
@@ -1005,6 +1074,8 @@ def emit_api_md() -> str:
             ret = o.return_type.replace("Page[", "SyncPage[")
             caps = ", ".join(f"`{c}`" for c in o.capabilities) if o.requires_key else "*no key*"
             summary = o.summary + (f" (modem firmware {o.min_firmware} or later)" if o.min_firmware else "")
+            if o.deprecated:
+                summary = f"**Deprecated.** {summary}. {deprecation_details(o, markdown=True)}".rstrip()
             out.append(
                 f"| `{o.method_name}({', '.join(args)})` | `{o.http_method} {o.path}` | `{ret}` | {caps} | {summary} |"
             )
@@ -1079,15 +1150,18 @@ def emit_tests() -> str:
             f"{o.http_method!r}, {url_path!r}, {response}, {o.kind!r}, {expect!r}, {body_keys!r}),"
         )
     keyless = sorted((o.resource, o.method_name) for o in OPS if not o.requires_key)
+    deprecated = sorted((o.resource, o.method_name) for o in OPS if o.deprecated)
     return f'''{HEADER}"""One request per operation of the spec: method, path, auth header, required body fields and the result type.
 
 Without an API key the operations that need one raise before anything is sent; the public ones still work.
+A deprecated operation emits DeprecationWarning on every call.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, ContextManager, Dict, List, Optional
 
 import httpx
 import pytest
@@ -1104,6 +1178,15 @@ CASES: List[Any] = [
 
 # Operations with `security: []`: they need no API key.
 KEYLESS = {{{", ".join(repr(k) for k in keyless)}}}
+
+# Operations with `deprecated: true`: every call emits DeprecationWarning.
+DEPRECATED = {{{", ".join(repr(k) for k in deprecated)}}}
+
+
+def _warns(resource: str, method: str) -> ContextManager[Any]:
+    if (resource, method) in DEPRECATED:
+        return pytest.warns(DeprecationWarning, match=rf"^{{resource}}\\.{{method}}\\(\\) is deprecated")
+    return contextlib.nullcontext()
 
 
 def _check_result(result: Any, kind: str, expect: str) -> None:
@@ -1155,7 +1238,8 @@ def test_sync(
 ) -> None:
     route = _route(http_method, path, response)
     client = Teleleo(api_key="test-key", base_url=BASE_URL, max_retries=0)
-    result = getattr(getattr(client, resource), method)(*args, **kwargs)
+    with _warns(resource, method):
+        result = getattr(getattr(client, resource), method)(*args, **kwargs)
     _check_request(route, body_keys)
     _check_result(result, kind, expect)
 
@@ -1172,7 +1256,8 @@ async def test_async(
 ) -> None:
     route = _route(http_method, path, response)
     client = AsyncTeleleo(api_key="test-key", base_url=BASE_URL, max_retries=0)
-    result = await getattr(getattr(client, resource), method)(*args, **kwargs)
+    with _warns(resource, method):
+        result = await getattr(getattr(client, resource), method)(*args, **kwargs)
     _check_request(route, body_keys)
     _check_result(result, kind, expect)
 
@@ -1191,11 +1276,12 @@ def test_sync_without_key(
     route = _route(http_method, path, response)
     client = Teleleo(base_url=BASE_URL, max_retries=0)
     if (resource, method) in KEYLESS:
-        result = getattr(getattr(client, resource), method)(*args, **kwargs)
+        with _warns(resource, method):
+            result = getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
         _check_result(result, kind, expect)
     else:
-        with pytest.raises(TeleleoError, match="needs an API key"):
+        with _warns(resource, method), pytest.raises(TeleleoError, match="needs an API key"):
             getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 0
 
@@ -1214,11 +1300,12 @@ async def test_async_without_key(
     route = _route(http_method, path, response)
     client = AsyncTeleleo(base_url=BASE_URL, max_retries=0)
     if (resource, method) in KEYLESS:
-        result = await getattr(getattr(client, resource), method)(*args, **kwargs)
+        with _warns(resource, method):
+            result = await getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
         _check_result(result, kind, expect)
     else:
-        with pytest.raises(TeleleoError, match="needs an API key"):
+        with _warns(resource, method), pytest.raises(TeleleoError, match="needs an API key"):
             await getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 0
 

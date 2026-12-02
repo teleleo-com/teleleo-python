@@ -144,8 +144,9 @@ class RateLimitError(APIStatusError):
 class InternalServerError(APIStatusError):
     """5xx: a failure on the Teleleo side. Retry later and quote ``request_id`` if it persists.
 
-    ``PLAN_CATALOG_UNAVAILABLE`` (503) of ``plans.get_catalog()``: the prices cannot be read now. The client waits for
-    ``Retry-After`` and repeats the request ``max_retries`` times before it raises this error.
+    ``PRICING_UNAVAILABLE`` (503) of ``pricing.get()`` and ``PLAN_CATALOG_UNAVAILABLE`` (503) of
+    ``plans.get_catalog()``: the prices cannot be read now. The client waits for ``Retry-After`` and repeats the
+    request ``max_retries`` times before it raises this error.
     """
 
 

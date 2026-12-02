@@ -14,6 +14,7 @@ from .files import AsyncFilesResource, FilesResource
 from .follow_up_sms_settings import AsyncFollowUpSmsSettingsResource, FollowUpSmsSettingsResource
 from .mailings import AsyncMailingsResource, MailingsResource
 from .plans import AsyncPlansResource, PlansResource
+from .pricing import AsyncPricingResource, PricingResource
 from .public_vpn import AsyncPublicVpnResource, PublicVpnResource
 from .redirections import AsyncRedirectionsResource, RedirectionsResource
 from .sip_users import AsyncSipUsersResource, SipUsersResource
@@ -55,6 +56,8 @@ __all__ = [
     "AsyncSipUsersResource",
     "FilesResource",
     "AsyncFilesResource",
+    "PricingResource",
+    "AsyncPricingResource",
     "PlansResource",
     "AsyncPlansResource",
 ]
@@ -134,10 +137,18 @@ class SyncResources:
         return FilesResource(cast("SyncAPIClient", cast(Any, self)))
 
     @cached_property
+    def pricing(self) -> PricingResource:
+        """
+        Prices and texts of a Teleleo site: the subscriptions, the products and the features, in the language
+        of the site. Public, without a key.
+        """
+        return PricingResource(cast("SyncAPIClient", cast(Any, self)))
+
+    @cached_property
     def plans(self) -> PlansResource:
         """
         Prices of Teleleo: the subscriptions of the cabinet and the products of the store. Public, without a
-        key.
+        key. Deprecated: use Pricing.
         """
         return PlansResource(cast("SyncAPIClient", cast(Any, self)))
 
@@ -216,9 +227,17 @@ class AsyncResources:
         return AsyncFilesResource(cast("AsyncAPIClient", cast(Any, self)))
 
     @cached_property
+    def pricing(self) -> AsyncPricingResource:
+        """
+        Prices and texts of a Teleleo site: the subscriptions, the products and the features, in the language
+        of the site. Public, without a key.
+        """
+        return AsyncPricingResource(cast("AsyncAPIClient", cast(Any, self)))
+
+    @cached_property
     def plans(self) -> AsyncPlansResource:
         """
         Prices of Teleleo: the subscriptions of the cabinet and the products of the store. Public, without a
-        key.
+        key. Deprecated: use Pricing.
         """
         return AsyncPlansResource(cast("AsyncAPIClient", cast(Any, self)))
