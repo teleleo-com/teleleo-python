@@ -4,23 +4,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [0.4.0] - 2026-12-03
 
-Supports Teleleo API 1.5.0 (88 operations).
+Supports Teleleo API 1.6.0 (87 operations).
 
 ### Added
 
 - `pricing.get(site=..., lang=...)`: what a Teleleo site shows next to its prices, the subscriptions of the cabinet, the products of the store and the features of the site, named in English, Spanish, French or simplified Chinese (models `Pricing`, `PricingSubscription`, `PricingProduct`, `PricingPrices`, `PricingTrial`, `PricingPrepaid`, `PricingFeature`). One answer carries the prices of every currency as decimal strings, `prices.GBP` and `prices.EUR`. It needs no API key. Another `site` or `lang` raises `BadRequestError` with `PRICING_SITE_NOT_SUPPORTED` or `PRICING_LANGUAGE_NOT_SUPPORTED`; a 503 `PRICING_UNAVAILABLE` is repeated after `Retry-After`, then raises `InternalServerError`.
-- `plans.get_catalog()`: `prices` of every subscription and product, the price in every currency (model `PlanPrice`, `value` a float), and `trial`, the free trial of a new modem (model `PlanTrial`).
 - The docstring of a query parameter names its default.
 
-### Changed
+### Removed
 
-- `plans.get_catalog()` follows the answer of API 1.4.1: `price` is `None` when the item has no price in the currency asked for, and is typed `Optional[str]`; the subscriptions and products are the same whatever `currency` is asked for; `plan` and `handle` are keys that never change, and `handle` no longer follows the address of the store page.
+- `plans.get_catalog()` and its models `PlanCatalog`, `PlanSubscription` and `PlanProduct`: Teleleo API 1.6.0 removed `GET /plan`, which now answers 404, so with 0.3.0 the method raises `NotFoundError`. Use `pricing.get()`: the same subscriptions and products with the same prices, `id` is the former `plan` of a subscription and `handle` of a product, and every currency comes in one answer. `pricing.get()` is now the one method that needs no API key.
 
 ### Deprecated
 
-- `plans.get_catalog()`: use `pricing.get()`, which lists the same subscriptions and products with the same prices. Every call emits `DeprecationWarning`; the API removes `GET /plan` in v2, not before 2027-03-10. Its `currency` argument and the `price` fields are deprecated as well: read `prices`.
-- `PlanCatalog.currency`: the API no longer sends it (since 1.4.1), so it is always `None`. The field stays on the model, and reading it does not raise.
-- `mailings.create()` emits `DeprecationWarning`: the API has deprecated `POST /mailing` since 1.0.0. Use `mailings.create_sms()` or `mailings.create_call()`.
+- `mailings.create()` emits `DeprecationWarning`: the API has deprecated `POST /mailing` since 1.0.0. Use `mailings.create_sms()` or `mailings.create_call()`. A method of an operation the API deprecates warns this way, and its docstring and [api.md](api.md) say what to use instead.
 
 ## [0.3.0] - 2026-12-02
 
