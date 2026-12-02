@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from typing import Any, List
+import warnings
+from typing import Any, Dict, List, Optional
 
 import httpx
 import pytest
@@ -10,7 +11,7 @@ import respx
 
 import teleleo
 from teleleo import AsyncTeleleo, Teleleo
-from teleleo.types import PlanCatalog, SmsType
+from teleleo.types import PlanCatalog, Pricing, SmsType
 
 BASE_URL = "https://api.example.test/react_api"
 
@@ -47,7 +48,7 @@ def test_api_key_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_missing_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("TELELEO_API_KEY", raising=False)
     route = respx.get(f"{BASE_URL}/dongle").mock(return_value=httpx.Response(200, json={"data": {"dongles": []}}))
-    client = Teleleo(base_url=BASE_URL)  # allowed: plans.get_catalog() needs no key
+    client = Teleleo(base_url=BASE_URL)  # allowed: pricing.get() and plans.get_catalog() need no key
     assert client.api_key is None
     with pytest.raises(teleleo.TeleleoError, match="GET /dongle needs an API key.*TELELEO_API_KEY"):
         client.dongles.list()
@@ -221,6 +222,13 @@ def _error(status: int, body: Any) -> httpx.Response:
             "PLAN_CATALOG_UNAVAILABLE",
             [],
         ),
+        (
+            503,
+            {"is_successful": False, "code": 503, "error_message": "PRICING_UNAVAILABLE"},
+            teleleo.InternalServerError,
+            "PRICING_UNAVAILABLE",
+            [],
+        ),
     ],
 )
 @respx.mock
@@ -352,52 +360,135 @@ def test_500_is_not_retried(client: Teleleo) -> None:
     assert route.call_count == 1
 
 
-# --------------------------------------------------------------------------------------------- plans
+# --------------------------------------------------------------------------------------------- pricing
 
-PLAN_CATALOG = {
-    "currency": "EUR",
+PRICING = {
     "subscriptions": [
         {
-            "plan": "monthly",
-            "name": "Monthly",
+            "id": "monthly",
+            "name": "Mensual",
             "period_type": "month",
             "period": 1,
-            "price": "12.00",
-            "features": ["SMS and calls of your SIM from the web and the app"],
+            "prices": {"GBP": "10.00", "EUR": "12.00"},
         }
     ],
     "products": [
         {
-            "handle": "teleleo-modem",
-            "title": "Teleleo Modem",
-            "price": "40.10",
-            "subscription_months": None,
-            "features": [],
-            "url": "https://teleleo.com/products/teleleo-modem",
+            "id": "teleleo-modem-6-months",
+            "name": "Teleleo Modem + 6 meses",
+            "prices": {"GBP": "75.00"},
+            "trial": {"period_type": "day", "period": 30},
+            "prepaid": {"period_type": "month", "period": 6},
+            "url": "https://teleleo.com/products/teleleo-modem-6-months",
             "is_available": True,
-        }
+        },
+        {
+            "id": "teleleo-modem-lifetime",
+            "name": "Teleleo Modem de por vida",
+            "prices": {"GBP": "199.00", "EUR": "229.00"},
+            "trial": None,
+            "prepaid": {"period_type": "lifetime", "period": None},
+            "url": "https://teleleo.com/products/teleleo-modem-lifetime",
+            "is_available": False,
+        },
     ],
-    "updated_at": "2026-11-30 21:00:00",
+    "features": [{"id": "own_number", "text": "Llamadas y SMS con el número de tu SIM"}],
 }
 
 
+def _pricing_error(status: int, code: str, headers: Optional[Dict[str, str]] = None) -> httpx.Response:
+    return httpx.Response(status, headers=headers, json={"is_successful": False, "code": status, "error_message": code})
+
+
 @respx.mock
-def test_plans_without_key(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_pricing_without_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("TELELEO_API_KEY", raising=False)
-    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
-    catalog = Teleleo(base_url=BASE_URL).plans.get_catalog(currency="EUR")
+    route = respx.get(f"{BASE_URL}/pricing").mock(return_value=httpx.Response(200, json={"data": PRICING}))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # pricing.get() is not deprecated
+        pricing = Teleleo(base_url=BASE_URL).pricing.get(site="ai", lang="es")
     request = route.calls.last.request
     assert "auth-key" not in request.headers
-    assert request.url.params["currency"] == "EUR"
-    assert isinstance(catalog, PlanCatalog) and catalog.currency == "EUR"
-    assert catalog.subscriptions[0].price == "12.00"  # prices stay decimal strings
-    assert catalog.products[0].price == "40.10" and catalog.products[0].subscription_months is None
-    assert catalog.updated_at == dt.datetime(2026, 11, 30, 21, tzinfo=dt.timezone.utc)
+    assert dict(request.url.params) == {"site": "ai", "lang": "es"}
+    assert isinstance(pricing, Pricing)
+    monthly = pricing.subscriptions[0]
+    assert monthly.id == "monthly" and monthly.name == "Mensual" and monthly.period_type == "month"
+    assert monthly.prices.GBP == "10.00" and monthly.prices.EUR == "12.00"  # decimal strings, no float rounding
+    months, lifetime = pricing.products
+    assert months.prices.GBP == "75.00" and months.prices.EUR is None  # a currency without a price is left out
+    assert months.prices.to_dict() == {"GBP": "75.00"}
+    assert months.trial is not None and (months.trial.period_type, months.trial.period) == ("day", 30)
+    assert months.prepaid is not None and (months.prepaid.period_type, months.prepaid.period) == ("month", 6)
+    assert lifetime.trial is None and lifetime.is_available is False
+    assert (
+        lifetime.prepaid is not None and lifetime.prepaid.period_type == "lifetime" and lifetime.prepaid.period is None
+    )
+    assert pricing.features[0].id == "own_number"
+
+
+@respx.mock
+def test_pricing_defaults_and_key(client: Teleleo) -> None:
+    route = respx.get(f"{BASE_URL}/pricing").mock(return_value=httpx.Response(200, json={"data": PRICING}))
+    client.pricing.get()
+    request = route.calls.last.request
+    assert "site" not in request.url.params and "lang" not in request.url.params  # the API defaults to main and en
+    assert request.headers["auth-key"] == "test-key"  # a key the client has is still sent
+
+
+@respx.mock
+def test_pricing_invalid_key(client: Teleleo) -> None:
+    respx.get(f"{BASE_URL}/pricing").mock(return_value=_pricing_error(401, "UNAUTHORIZED_EXCEPTION"))
+    with pytest.raises(teleleo.AuthenticationError):
+        client.pricing.get()
+
+
+@pytest.mark.parametrize(
+    "kwargs, code",
+    [
+        ({"site": "shop"}, "PRICING_SITE_NOT_SUPPORTED"),
+        ({"lang": "zh-cn"}, "PRICING_LANGUAGE_NOT_SUPPORTED"),
+    ],
+)
+@respx.mock
+def test_pricing_not_supported(client: Teleleo, kwargs: Dict[str, str], code: str) -> None:
+    route = respx.get(f"{BASE_URL}/pricing").mock(return_value=_pricing_error(400, code))
+    with pytest.raises(teleleo.BadRequestError) as info:
+        client.pricing.get(**kwargs)  # type: ignore[arg-type]
+    assert info.value.error_message == code
+    assert dict(route.calls.last.request.url.params) == kwargs
+    assert route.call_count == 1  # a 400 is not repeated
+
+
+@respx.mock
+def test_pricing_unavailable_waits_for_retry_after(client: Teleleo, no_sleep: List[float]) -> None:
+    route = respx.get(f"{BASE_URL}/pricing").mock(
+        side_effect=[
+            _pricing_error(503, "PRICING_UNAVAILABLE", {"retry-after": "30"}),
+            httpx.Response(200, json={"data": PRICING}),
+        ]
+    )
+    assert client.pricing.get().subscriptions[0].id == "monthly"
+    assert route.call_count == 2
+    assert no_sleep == [30.0]
+
+
+@respx.mock
+def test_pricing_unavailable_raises_when_retries_are_spent(client: Teleleo, no_sleep: List[float]) -> None:
+    route = respx.get(f"{BASE_URL}/pricing").mock(
+        side_effect=lambda request: _pricing_error(503, "PRICING_UNAVAILABLE", {"retry-after": "30"})
+    )
+    with pytest.raises(teleleo.InternalServerError) as info:
+        client.pricing.get()
+    assert route.call_count == 3
+    assert no_sleep == [30.0, 30.0]
+    assert info.value.status_code == 503
+    assert info.value.error_message == "PRICING_UNAVAILABLE"
+    assert info.value.response.headers["retry-after"] == "30"
 
 
 @respx.mock
 def test_copy_of_keyless_client_stays_keyless(monkeypatch: pytest.MonkeyPatch) -> None:
-    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
+    route = respx.get(f"{BASE_URL}/pricing").mock(return_value=httpx.Response(200, json={"data": PRICING}))
     monkeypatch.delenv("TELELEO_API_KEY", raising=False)
     from_env = Teleleo(base_url=BASE_URL)  # no key in the environment
     monkeypatch.setenv("TELELEO_API_KEY", "env-key")
@@ -406,7 +497,7 @@ def test_copy_of_keyless_client_stays_keyless(monkeypatch: pytest.MonkeyPatch) -
     for client in (from_env, explicit):
         copy = client.with_options(timeout=5, max_retries=0)
         assert copy.api_key is None  # TELELEO_API_KEY is not read again for a copy
-        copy.plans.get_catalog()
+        copy.pricing.get()
         assert "auth-key" not in route.calls.last.request.headers
         with pytest.raises(teleleo.TeleleoError, match="needs an API key"):
             copy.dongles.get(1)
@@ -423,10 +514,79 @@ async def test_async_copy_of_keyless_client_stays_keyless(monkeypatch: pytest.Mo
     assert client.with_options(api_key="later-key").api_key == "later-key"
 
 
+# --------------------------------------------------------------------------------------------- plans (deprecated)
+
+# The answer of GET /plan since API 1.4.1 for currency=EUR: no currency of the answer, prices of every currency,
+# price null where the item has no EUR price, the trial of a new modem.
+PLAN_CATALOG = {
+    "subscriptions": [
+        {
+            "plan": "monthly",
+            "name": "Monthly",
+            "period_type": "month",
+            "period": 1,
+            "price": "12.00",
+            "prices": [{"currency": "GBP", "value": 10}, {"currency": "EUR", "value": 12}],
+            "features": ["SMS and calls of your SIM from the web and the app"],
+        }
+    ],
+    "products": [
+        {
+            "handle": "teleleo-modem",
+            "title": "Teleleo Modem",
+            "price": None,
+            "prices": [{"currency": "GBP", "value": 35}],
+            "subscription_months": None,
+            "features": [],
+            "url": "https://teleleo.com/products/teleleo-modem",
+            "is_available": True,
+        }
+    ],
+    "trial": {"period_type": "day", "period": 30},
+    "updated_at": "2026-11-30 21:00:00",
+}
+
+
+def _deprecated() -> Any:
+    return pytest.warns(DeprecationWarning, match=r"^plans\.get_catalog\(\) is deprecated\. Use pricing\.get\(\)")
+
+
+@respx.mock
+def test_plans_is_deprecated(client: Teleleo) -> None:
+    respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
+    with _deprecated() as record:
+        client.plans.get_catalog()
+    assert len(record) == 1
+    assert record[0].filename == __file__  # the warning points at the caller
+    assert "GET /plan is removed in Teleleo API v2, not before 2027-03-10" in str(record[0].message)
+
+
+@respx.mock
+def test_plans_without_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
+    with _deprecated():
+        catalog = Teleleo(base_url=BASE_URL).plans.get_catalog(currency="EUR")
+    request = route.calls.last.request
+    assert "auth-key" not in request.headers
+    assert request.url.params["currency"] == "EUR"
+    assert isinstance(catalog, PlanCatalog)
+    assert catalog.currency is None  # removed from the API in 1.4.1; reading it does not raise
+    subscription, product = catalog.subscriptions[0], catalog.products[0]
+    assert subscription.price == "12.00"  # the deprecated price stays a decimal string
+    assert [(p.currency, p.value) for p in subscription.prices] == [("GBP", 10.0), ("EUR", 12.0)]
+    assert product.price is None  # no EUR price for this product
+    assert product.prices[0].currency == "GBP" and product.prices[0].value == 35.0
+    assert product.handle == "teleleo-modem" and product.subscription_months is None
+    assert (catalog.trial.period_type, catalog.trial.period) == ("day", 30)
+    assert catalog.updated_at == dt.datetime(2026, 11, 30, 21, tzinfo=dt.timezone.utc)
+
+
 @respx.mock
 def test_plans_default_currency_and_key(client: Teleleo) -> None:
     route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
-    client.plans.get_catalog()
+    with _deprecated():
+        client.plans.get_catalog()
     request = route.calls.last.request
     assert "currency" not in request.url.params  # the API defaults to GBP
     assert request.headers["auth-key"] == "test-key"  # a key the client has is still sent
@@ -437,7 +597,7 @@ def test_plans_invalid_key(client: Teleleo) -> None:
     respx.get(f"{BASE_URL}/plan").mock(
         return_value=httpx.Response(401, json={"is_successful": False, "error_message": "UNAUTHORIZED_EXCEPTION"})
     )
-    with pytest.raises(teleleo.AuthenticationError):
+    with _deprecated(), pytest.raises(teleleo.AuthenticationError):
         client.plans.get_catalog()
 
 
@@ -448,7 +608,7 @@ def test_plans_currency_not_supported(client: Teleleo) -> None:
             400, json={"is_successful": False, "code": 400, "error_message": "PLAN_CURRENCY_NOT_SUPPORTED"}
         )
     )
-    with pytest.raises(teleleo.BadRequestError) as info:
+    with _deprecated(), pytest.raises(teleleo.BadRequestError) as info:
         client.plans.get_catalog(currency="USD")  # type: ignore[arg-type]
     assert info.value.error_message == "PLAN_CURRENCY_NOT_SUPPORTED"
     assert route.calls.last.request.url.params["currency"] == "USD"
@@ -468,7 +628,8 @@ def test_plans_unavailable_waits_for_retry_after(client: Teleleo, no_sleep: List
     route = respx.get(f"{BASE_URL}/plan").mock(
         side_effect=[_plans_unavailable(), httpx.Response(200, json={"data": PLAN_CATALOG})]
     )
-    assert client.plans.get_catalog().currency == "EUR"
+    with _deprecated():
+        assert client.plans.get_catalog().trial.period == 30
     assert route.call_count == 2
     assert no_sleep == [30.0]
 
@@ -476,7 +637,7 @@ def test_plans_unavailable_waits_for_retry_after(client: Teleleo, no_sleep: List
 @respx.mock
 def test_plans_unavailable_raises_when_retries_are_spent(client: Teleleo, no_sleep: List[float]) -> None:
     route = respx.get(f"{BASE_URL}/plan").mock(side_effect=lambda request: _plans_unavailable())
-    with pytest.raises(teleleo.InternalServerError) as info:
+    with _deprecated(), pytest.raises(teleleo.InternalServerError) as info:
         client.plans.get_catalog()
     assert route.call_count == 3
     assert no_sleep == [30.0, 30.0]
@@ -524,10 +685,29 @@ async def test_async_plans_without_key(monkeypatch: pytest.MonkeyPatch, no_sleep
         side_effect=[_plans_unavailable(), httpx.Response(200, json={"data": PLAN_CATALOG})]
     )
     async with AsyncTeleleo(base_url=BASE_URL) as client:
-        catalog = await client.plans.get_catalog(currency="EUR")
+        with _deprecated() as record:
+            catalog = await client.plans.get_catalog(currency="EUR")
+        assert record[0].filename == __file__  # the warning of a coroutine points at the caller too
         with pytest.raises(teleleo.TeleleoError, match="needs an API key"):
             await client.dongles.get(1)
     assert catalog.products[0].handle == "teleleo-modem"
+    assert route.call_count == 2 and no_sleep == [30.0]
+    assert all("auth-key" not in call.request.headers for call in route.calls)
+
+
+@respx.mock
+async def test_async_pricing_without_key(monkeypatch: pytest.MonkeyPatch, no_sleep: List[float]) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = respx.get(f"{BASE_URL}/pricing").mock(
+        side_effect=[
+            _pricing_error(503, "PRICING_UNAVAILABLE", {"retry-after": "30"}),
+            httpx.Response(200, json={"data": PRICING}),
+        ]
+    )
+    async with AsyncTeleleo(base_url=BASE_URL) as client:
+        pricing = await client.pricing.get(lang="zh-CN")
+    assert isinstance(pricing, Pricing) and pricing.products[1].id == "teleleo-modem-lifetime"
+    assert route.calls.last.request.url.params["lang"] == "zh-CN"
     assert route.call_count == 2 and no_sleep == [30.0]
     assert all("auth-key" not in call.request.headers for call in route.calls)
 

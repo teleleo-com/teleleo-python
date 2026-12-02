@@ -65,11 +65,24 @@ def test_pagination_matches_total(client: Teleleo) -> None:
     assert {s.sms_id for s in first.items}.isdisjoint({s.sms_id for s in second.items})
 
 
+def test_pricing_without_key() -> None:
+    pricing = Teleleo(api_key="", max_retries=1).pricing.get(lang="es")
+    assert {s.id for s in pricing.subscriptions} <= {"monthly", "yearly"}
+    assert pricing.products
+    assert all(s.name for s in pricing.subscriptions) and all(p.name for p in pricing.products)
+    for prices in [s.prices for s in pricing.subscriptions] + [p.prices for p in pricing.products]:
+        for price in prices.to_dict().values():
+            assert re.fullmatch(r"\d+\.\d{2}", price)
+
+
 def test_plans_without_key() -> None:
-    catalog = Teleleo(api_key="", max_retries=1).plans.get_catalog(currency="EUR")
-    assert catalog.currency == "EUR"
+    with pytest.warns(DeprecationWarning):
+        catalog = Teleleo(api_key="", max_retries=1).plans.get_catalog(currency="EUR")
+    assert catalog.trial.period_type == "day"
     for price in [s.price for s in catalog.subscriptions] + [p.price for p in catalog.products]:
-        assert re.fullmatch(r"\d+\.\d{2}", price)
+        assert price is None or re.fullmatch(r"\d+\.\d{2}", price)
+    for prices in [s.prices for s in catalog.subscriptions] + [p.prices for p in catalog.products]:
+        assert all(p.currency in ("GBP", "EUR") and p.value >= 0 for p in prices)
 
 
 def test_errors(client: Teleleo) -> None:

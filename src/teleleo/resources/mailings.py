@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import warnings
 from typing import Iterable, Optional, Union, cast
 
 from typing_extensions import Literal
@@ -167,7 +168,14 @@ class MailingsResource(SyncAPIResource):
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
+
+        Deprecated: a call emits ``DeprecationWarning``. Use mailings.create_sms() or mailings.create_call().
         """
+        warnings.warn(
+            "mailings.create() is deprecated. Use mailings.create_sms() or mailings.create_call().",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         data = self._client._request(
             "POST",
             "/mailing",
@@ -581,7 +589,14 @@ class AsyncMailingsResource(AsyncAPIResource):
         BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
+
+        Deprecated: a call emits ``DeprecationWarning``. Use mailings.create_sms() or mailings.create_call().
         """
+        warnings.warn(
+            "mailings.create() is deprecated. Use mailings.create_sms() or mailings.create_call().",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         data = await self._client._request(
             "POST",
             "/mailing",

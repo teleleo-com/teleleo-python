@@ -2,12 +2,14 @@
 """One request per operation of the spec: method, path, auth header, required body fields and the result type.
 
 Without an API key the operations that need one raise before anything is sent; the public ones still work.
+A deprecated operation emits DeprecationWarning on every call.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, ContextManager, Dict, List, Optional
 
 import httpx
 import pytest
@@ -777,10 +779,20 @@ CASES: List[Any] = [
         ["text", "voice", "language"],
     ),
     ("plans", "get_catalog", [], {}, "GET", "/plan", {"data": {}}, "model", "PlanCatalog", []),
+    ("pricing", "get", [], {}, "GET", "/pricing", {"data": {}}, "model", "Pricing", []),
 ]
 
 # Operations with `security: []`: they need no API key.
-KEYLESS = {("plans", "get_catalog")}
+KEYLESS = {("plans", "get_catalog"), ("pricing", "get")}
+
+# Operations with `deprecated: true`: every call emits DeprecationWarning.
+DEPRECATED = {("mailings", "create"), ("plans", "get_catalog")}
+
+
+def _warns(resource: str, method: str) -> ContextManager[Any]:
+    if (resource, method) in DEPRECATED:
+        return pytest.warns(DeprecationWarning, match=rf"^{resource}\.{method}\(\) is deprecated")
+    return contextlib.nullcontext()
 
 
 def _check_result(result: Any, kind: str, expect: str) -> None:
@@ -840,7 +852,8 @@ def test_sync(
 ) -> None:
     route = _route(http_method, path, response)
     client = Teleleo(api_key="test-key", base_url=BASE_URL, max_retries=0)
-    result = getattr(getattr(client, resource), method)(*args, **kwargs)
+    with _warns(resource, method):
+        result = getattr(getattr(client, resource), method)(*args, **kwargs)
     _check_request(route, body_keys)
     _check_result(result, kind, expect)
 
@@ -865,7 +878,8 @@ async def test_async(
 ) -> None:
     route = _route(http_method, path, response)
     client = AsyncTeleleo(api_key="test-key", base_url=BASE_URL, max_retries=0)
-    result = await getattr(getattr(client, resource), method)(*args, **kwargs)
+    with _warns(resource, method):
+        result = await getattr(getattr(client, resource), method)(*args, **kwargs)
     _check_request(route, body_keys)
     _check_result(result, kind, expect)
 
@@ -893,11 +907,12 @@ def test_sync_without_key(
     route = _route(http_method, path, response)
     client = Teleleo(base_url=BASE_URL, max_retries=0)
     if (resource, method) in KEYLESS:
-        result = getattr(getattr(client, resource), method)(*args, **kwargs)
+        with _warns(resource, method):
+            result = getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
         _check_result(result, kind, expect)
     else:
-        with pytest.raises(TeleleoError, match="needs an API key"):
+        with _warns(resource, method), pytest.raises(TeleleoError, match="needs an API key"):
             getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 0
 
@@ -925,14 +940,15 @@ async def test_async_without_key(
     route = _route(http_method, path, response)
     client = AsyncTeleleo(base_url=BASE_URL, max_retries=0)
     if (resource, method) in KEYLESS:
-        result = await getattr(getattr(client, resource), method)(*args, **kwargs)
+        with _warns(resource, method):
+            result = await getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
         _check_result(result, kind, expect)
     else:
-        with pytest.raises(TeleleoError, match="needs an API key"):
+        with _warns(resource, method), pytest.raises(TeleleoError, match="needs an API key"):
             await getattr(getattr(client, resource), method)(*args, **kwargs)
         assert route.call_count == 0
 
 
 def test_every_operation_is_covered() -> None:
-    assert len(CASES) == 87
+    assert len(CASES) == 88
