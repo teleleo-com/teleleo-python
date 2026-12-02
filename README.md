@@ -38,7 +38,7 @@ print(sms.sms_id, sms.sms_status_id)
 
 ### API keys
 
-The library sends the key in the `auth-key` header. Every method needs it except `plans.get_catalog()` (see [Plans and prices](#plans-and-prices)): a client created without a key can call that one, and any other method raises `TeleleoError` before it sends anything. Use an organization API key (`tlk_...`): it is created in the cabinet with a role and acts in its own organization only, with the rights of that role.
+The library sends the key in the `auth-key` header. Every method needs it except `pricing.get()` and the deprecated `plans.get_catalog()` (see [Prices](#prices)): a client created without a key can call those, and any other method raises `TeleleoError` before it sends anything. Use an organization API key (`tlk_...`): it is created in the cabinet with a role and acts in its own organization only, with the rights of that role.
 
 | Role | What the key may do |
 |---|---|
@@ -116,23 +116,39 @@ if setting:
 - Wi-Fi isolation is sent to the modem in the same request; when the modem does not take it, the mode stays as it was and the method raises `BadRequestError` with `DONGLE_WIFI_API_EXCEPTION`. With firmware older than 5.1.0 the mode is only saved, and the modem gets it once it runs 5.1.0.
 - A change of the USB gateway reboots the modem to apply it (`dongle_online_status` 7, Rebooting). When the modem cannot be reached or runs firmware older than 5.1.0, the method raises `BadRequestError` with `DONGLE_SETTING_API_EXCEPTION`; firmware that cannot turn the gateway off gives `DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED`. The saved value is put back in both cases.
 
-### Plans and prices
+### Prices
 
-`plans.get_catalog()` gives the prices of Teleleo: the subscriptions of the cabinet (paid per modem) and the products of the store. It is the one method that needs no API key, so it works for a pricing page or a shop without any Teleleo account.
+`pricing.get()` gives what a Teleleo site shows next to its prices: the subscriptions of the cabinet (paid per modem), the products of the store and the features the site lists, named in the language you ask for. It needs no API key, so it works for a pricing page or a shop without any Teleleo account.
 
 ```python
 from teleleo import Teleleo
 
 client = Teleleo()  # no key needed for the prices
 
-catalog = client.plans.get_catalog(currency="EUR")  # GBP by default; GBP and EUR are supported
-for plan in catalog.subscriptions:
-    print(plan.name, plan.price, catalog.currency, "per", plan.period, plan.period_type)
-for product in catalog.products:
-    print(product.title, product.price, catalog.currency, product.url, product.is_available)
+pricing = client.pricing.get(site="main", lang="es")  # site="main" and lang="en" by default
+for plan in pricing.subscriptions:
+    print(plan.id, plan.name, plan.prices.to_dict(), "per", plan.period, plan.period_type)  # {'GBP': '10.00', ...}
+for product in pricing.products:
+    if product.is_available:
+        print(product.id, product.name, product.prices.to_dict(), product.url)
+for feature in pricing.features:
+    print("-", feature.text)
 ```
 
-Prices are decimal strings with two digits after the point, such as `"10.00"`; use `decimal.Decimal(plan.price)` to calculate with them, not `float`. The API caches the answer for 5 minutes, and `updated_at` tells when the prices were read: when they cannot be read, the last good answer is served for up to 24 hours. With nothing to serve the API answers 503 `PLAN_CATALOG_UNAVAILABLE` with `Retry-After`; the library waits and repeats the request, then raises `InternalServerError`. Another currency raises `BadRequestError` with `PLAN_CURRENCY_NOT_SUPPORTED`. A key the client has is sent with the request and must be valid, otherwise `AuthenticationError`. `Teleleo(api_key="")` is a client without a key even when `TELELEO_API_KEY` is set, and its copies from `with_options()` stay without one.
+- `site` picks the features the answer lists: `main`, `corp`, `ai` or `it`. `lang` is the language of `name` and `text`: `en`, `es`, `fr` or `zh-CN`; a text without a translation comes in English.
+- Look an item up by `id`, a key that never changes: `monthly` and `yearly` for the subscriptions; `teleleo-modem`, `teleleo-modem-1-month`, `teleleo-modem-6-months`, `teleleo-modem-12-months` and `teleleo-modem-lifetime` for the products.
+- `prices.GBP` and `prices.EUR` are decimal strings with two digits after the point, such as `"10.00"`; use `decimal.Decimal(plan.prices.GBP)` to calculate with them, not `float`. A currency the item is not sold in is `None` and left out of `prices.to_dict()`.
+- `trial` of a product is the free trial of a new modem (`period_type` `"day"`, `period` 30 today), `None` for the modem with a lifetime subscription. `prepaid` is the subscription that comes with the product: `period_type` `"month"` with the months in `period`, `"lifetime"` with `period` `None`, or `None` for the modem alone.
+
+The API caches the answer for 5 minutes; when the prices cannot be read, the last good ones are served for up to 24 hours. With nothing to serve the API answers 503 `PRICING_UNAVAILABLE` with `Retry-After`; the library waits and repeats the request, then raises `InternalServerError`. Another `site` or `lang` raises `BadRequestError` with `PRICING_SITE_NOT_SUPPORTED` or `PRICING_LANGUAGE_NOT_SUPPORTED`. A key the client has is sent with the request and must be valid, otherwise `AuthenticationError`. `Teleleo(api_key="")` is a client without a key even when `TELELEO_API_KEY` is set, and its copies from `with_options()` stay without one.
+
+#### Plans (deprecated)
+
+`plans.get_catalog()` (`GET /plan`) still works, but it is deprecated: every call emits `DeprecationWarning`, and the API removes `GET /plan` in v2, not before 2027-03-10. Move to `pricing.get()`: it lists the same subscriptions and products with the same prices, and `plan` and `handle` of the catalog are `id` there. Since Teleleo API 1.4.1 the catalog has changed:
+
+- `catalog.currency` is no longer sent and is always `None`. The `currency` argument (GBP by default) picks only the currency of `price`.
+- `price` is `None` when the item has no price in that currency. `prices` lists the price in every currency as `PlanPrice` (`currency`, `value`), with `value` a `float` such as `10.0`.
+- `catalog.trial` is the free trial of a new modem; `plan` and `handle` are keys that never change, and `handle` no longer follows the address of the store page (`url` does).
 
 ### Call transcripts
 
@@ -188,7 +204,7 @@ except teleleo.APIConnectionError:
 
 API v1 answers 400, not 404, for a missing object; the library raises `NotFoundError` for both, so your code keeps working when the API moves to 404.
 
-The API works only for modems with an active subscription; a trial counts as one. Without one a method raises `BadRequestError` with `error_message` `BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE`: when a modem the request names has no subscription (its `dongle_id`, or the modem of the call, mailing, redirection or other object the request names), and on every method, contacts and files included, when no modem of the organization has one. Lists leave out the objects of modems without a subscription. `dongles.list()` and `dongles.get()` always answer, so you can see which modems are paid (`is_tariff_package_active`, `is_trial`, `is_lifetime`), and `plans.get_catalog()` is not affected. Paying for the modem in the cabinet opens the API again at once.
+The API works only for modems with an active subscription; a trial counts as one. Without one a method raises `BadRequestError` with `error_message` `BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE`: when a modem the request names has no subscription (its `dongle_id`, or the modem of the call, mailing, redirection or other object the request names), and on every method, contacts and files included, when no modem of the organization has one. Lists leave out the objects of modems without a subscription. `dongles.list()` and `dongles.get()` always answer, so you can see which modems are paid (`is_tariff_package_active`, `is_trial`, `is_lifetime`), and `pricing.get()` and `plans.get_catalog()` are not affected. Paying for the modem in the cabinet opens the API again at once.
 
 ```python
 try:
@@ -248,7 +264,7 @@ asyncio.run(main())
 
 | Argument | Environment variable | Default |
 |---|---|---|
-| `api_key` | `TELELEO_API_KEY` | none; every method except `plans.get_catalog()` needs it |
+| `api_key` | `TELELEO_API_KEY` | none; every method except `pricing.get()` and `plans.get_catalog()` needs it |
 | `base_url` | `TELELEO_BASE_URL` | `https://app.teleleo.com/react_api` |
 | `timeout` | | 60 seconds |
 | `max_retries` | | 2 |
