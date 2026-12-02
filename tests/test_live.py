@@ -75,16 +75,6 @@ def test_pricing_without_key() -> None:
             assert re.fullmatch(r"\d+\.\d{2}", price)
 
 
-def test_plans_without_key() -> None:
-    with pytest.warns(DeprecationWarning):
-        catalog = Teleleo(api_key="", max_retries=1).plans.get_catalog(currency="EUR")
-    assert catalog.trial.period_type == "day"
-    for price in [s.price for s in catalog.subscriptions] + [p.price for p in catalog.products]:
-        assert price is None or re.fullmatch(r"\d+\.\d{2}", price)
-    for prices in [s.prices for s in catalog.subscriptions] + [p.prices for p in catalog.products]:
-        assert all(p.currency in ("GBP", "EUR") and p.value >= 0 for p in prices)
-
-
 def test_errors(client: Teleleo) -> None:
     with pytest.raises(teleleo.NotFoundError):
         client.contacts.get(2_000_000_000)

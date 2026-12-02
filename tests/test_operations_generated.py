@@ -778,15 +778,14 @@ CASES: List[Any] = [
         "TmpFile",
         ["text", "voice", "language"],
     ),
-    ("plans", "get_catalog", [], {}, "GET", "/plan", {"data": {}}, "model", "PlanCatalog", []),
     ("pricing", "get", [], {}, "GET", "/pricing", {"data": {}}, "model", "Pricing", []),
 ]
 
 # Operations with `security: []`: they need no API key.
-KEYLESS = {("plans", "get_catalog"), ("pricing", "get")}
+KEYLESS = {("pricing", "get")}
 
 # Operations with `deprecated: true`: every call emits DeprecationWarning.
-DEPRECATED = {("mailings", "create"), ("plans", "get_catalog")}
+DEPRECATED = {("mailings", "create")}
 
 
 def _warns(resource: str, method: str) -> ContextManager[Any]:
@@ -951,4 +950,4 @@ async def test_async_without_key(
 
 
 def test_every_operation_is_covered() -> None:
-    assert len(CASES) == 88
+    assert len(CASES) == 87

@@ -42,7 +42,6 @@ RESOURCES: Dict[str, Tuple[str, str]] = {
     "sip_users": ("SipUsers", "Sip"),
     "files": ("Files", "File"),
     "pricing": ("Pricing", "Pricing"),
-    "plans": ("Plans", "Plan"),
 }
 
 # operationId -> (client attribute, method name). Every operation of the spec must be listed.
@@ -134,26 +133,11 @@ OPERATIONS: Dict[str, Tuple[str, str]] = {
     "uploadTmpFile": ("files", "upload_tmp"),
     "generateSpeech": ("files", "generate_speech"),
     "getPricing": ("pricing", "get"),
-    "getPlanList": ("plans", "get_catalog"),
 }
 
 # Deprecated operation -> the operations to use instead, named in its DeprecationWarning and docstring.
 REPLACED_BY: Dict[str, List[str]] = {
     "createMailing": ["createSmsMailing", "createCallMailing"],
-    "getPlanList": ["getPricing"],
-}
-
-# Fields the API no longer sends, kept on the model so code that reads them gets None instead of AttributeError:
-# model -> [(field, type, docstring)].
-REMOVED_FIELDS: Dict[str, List[Tuple[str, str, str]]] = {
-    "PlanCatalog": [
-        (
-            "currency",
-            "str",
-            "Removed from the API in 1.4.1, always None now. The currency of price is the currency argument of "
-            "plans.get_catalog() (GBP by default); every entry of prices names its own currency.",
-        )
-    ],
 }
 
 # Body fields whose name clashes with a path parameter: (operationId, field) -> Python argument name.
@@ -374,12 +358,6 @@ def ensure_model(name: str, schema: Dict[str, Any]) -> None:
                 nullable=nullable,
                 description=prop_schema.get("description", ""),
             )
-        )
-    for prop, type_, description in REMOVED_FIELDS.get(name, []):
-        if prop in (schema.get("properties") or {}):
-            sys.exit(f"{name}.{prop} is in the spec again; remove it from REMOVED_FIELDS")
-        model.fields.append(
-            ModelField(name=prop, alias=None, type_=type_, required=False, nullable=True, description=description)
         )
 
 

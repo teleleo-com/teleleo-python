@@ -16,9 +16,9 @@ __all__ = ["Teleleo", "AsyncTeleleo"]
 def _resolve(
     api_key: Optional[str], base_url: Union[str, httpx.URL, None], timeout: Union[Timeout, NotGiven]
 ) -> tuple[Optional[str], str, Timeout]:
-    # A client without a key is allowed: the public operations (pricing.get, plans.get_catalog) need none, and
-    # every other method raises TeleleoError before it sends anything. An empty api_key means no key:
-    # TELELEO_API_KEY is read only when api_key is None.
+    # A client without a key is allowed: the public operation (pricing.get) needs none, and every other method
+    # raises TeleleoError before it sends anything. An empty api_key means no key: TELELEO_API_KEY is read only
+    # when api_key is None.
     key = api_key if api_key is not None else os.environ.get("TELELEO_API_KEY")
     url = str(base_url) if base_url is not None else (os.environ.get("TELELEO_BASE_URL") or DEFAULT_BASE_URL)
     return key or None, url, DEFAULT_TIMEOUT if isinstance(timeout, NotGiven) else timeout
@@ -38,9 +38,9 @@ class Teleleo(SyncResources, SyncAPIClient):
     Args:
         api_key: An organization API key (``tlk_...``) from the Teleleo cabinet, team settings of the organization -
             API keys. Defaults to ``TELELEO_API_KEY``. The legacy user key (Settings - API key) is deprecated.
-            A client without a key can call ``pricing.get()`` and ``plans.get_catalog()`` only; every other method
-            raises ``TeleleoError`` before it sends the request. Pass ``api_key=""`` for a client without a key even
-            when ``TELELEO_API_KEY`` is set.
+            A client without a key can call ``pricing.get()`` only; every other method raises ``TeleleoError``
+            before it sends the request. Pass ``api_key=""`` for a client without a key even when
+            ``TELELEO_API_KEY`` is set.
         base_url: Defaults to ``TELELEO_BASE_URL``, then to ``https://app.teleleo.com/react_api``.
         timeout: Seconds or an ``httpx.Timeout``; 60 seconds by default.
         max_retries: How many times to repeat a request that failed for a transient reason; 2 by default.

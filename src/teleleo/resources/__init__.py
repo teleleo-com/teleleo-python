@@ -13,7 +13,6 @@ from .dongles import AsyncDonglesResource, DonglesResource
 from .files import AsyncFilesResource, FilesResource
 from .follow_up_sms_settings import AsyncFollowUpSmsSettingsResource, FollowUpSmsSettingsResource
 from .mailings import AsyncMailingsResource, MailingsResource
-from .plans import AsyncPlansResource, PlansResource
 from .pricing import AsyncPricingResource, PricingResource
 from .public_vpn import AsyncPublicVpnResource, PublicVpnResource
 from .redirections import AsyncRedirectionsResource, RedirectionsResource
@@ -58,8 +57,6 @@ __all__ = [
     "AsyncFilesResource",
     "PricingResource",
     "AsyncPricingResource",
-    "PlansResource",
-    "AsyncPlansResource",
 ]
 
 
@@ -144,14 +141,6 @@ class SyncResources:
         """
         return PricingResource(cast("SyncAPIClient", cast(Any, self)))
 
-    @cached_property
-    def plans(self) -> PlansResource:
-        """
-        Prices of Teleleo: the subscriptions of the cabinet and the products of the store. Public, without a
-        key. Deprecated: use Pricing.
-        """
-        return PlansResource(cast("SyncAPIClient", cast(Any, self)))
-
 
 class AsyncResources:
     """Resource groups of the client."""
@@ -233,11 +222,3 @@ class AsyncResources:
         of the site. Public, without a key.
         """
         return AsyncPricingResource(cast("AsyncAPIClient", cast(Any, self)))
-
-    @cached_property
-    def plans(self) -> AsyncPlansResource:
-        """
-        Prices of Teleleo: the subscriptions of the cabinet and the products of the store. Public, without a
-        key. Deprecated: use Pricing.
-        """
-        return AsyncPlansResource(cast("AsyncAPIClient", cast(Any, self)))
