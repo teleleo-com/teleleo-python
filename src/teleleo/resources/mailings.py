@@ -92,7 +92,8 @@ class MailingsResource(SyncAPIResource):
           name: Filter by mailing name (substring).
           text: Filter by mailing text (substring).
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -154,16 +155,16 @@ class MailingsResource(SyncAPIResource):
         Creates an SMS or call mailing. Use POST /mailing/sms or POST /mailing/call instead.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
-        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
-        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_INVALID_PHONE,
+        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
+        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
+        TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -215,11 +216,11 @@ class MailingsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
-        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
-        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_INVALID_PHONE,
+        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
+        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
+        DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -270,15 +271,15 @@ class MailingsResource(SyncAPIResource):
         contact groups.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
-        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
-        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND,
-        DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_INVALID_PHONE,
+        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
+        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -321,7 +322,8 @@ class MailingsResource(SyncAPIResource):
         Args:
           mailing_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -362,16 +364,16 @@ class MailingsResource(SyncAPIResource):
           mailing_id: Identifier in the path
           mailing_type_id: 1: Simple (sent at once), 2: Delayed (sent at scheduled_at).
           mailing_status_id: 1: Draft, 2: Planned, 3: In process, 4: Ended, 5: Canceled.
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_UPDATE,
         MAILING_MANAGEMENT_INVALID_STATUS_FOR_CANCEL, MAILING_MANAGEMENT_INVALID_STATUS_FOR_SOFT_DELETE,
-        MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID, MAILING_MANAGEMENT_INVALID_PHONE,
-        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
-        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
-        TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
+        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
+        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -415,7 +417,7 @@ class MailingsResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         MAILING_MANAGEMENT_INVALID_STATUS_FOR_HARD_DELETE, DONGLE_NOT_FOUND_EXCEPTION,
-        MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -504,7 +506,8 @@ class AsyncMailingsResource(AsyncAPIResource):
           name: Filter by mailing name (substring).
           text: Filter by mailing text (substring).
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -566,16 +569,16 @@ class AsyncMailingsResource(AsyncAPIResource):
         Creates an SMS or call mailing. Use POST /mailing/sms or POST /mailing/call instead.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
-        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
-        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_INVALID_PHONE,
+        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
+        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
+        TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -627,11 +630,11 @@ class AsyncMailingsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
-        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
-        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
-        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
-        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_INVALID_PHONE,
+        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
+        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
+        DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -682,15 +685,15 @@ class AsyncMailingsResource(AsyncAPIResource):
         contact groups.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_CREATE,
-        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID,
-        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
-        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND,
-        DONGLE_FIRMWARE_UPDATING_EXCEPTION.
+        MAILING_MANAGEMENT_INVALID_SCHEDULED_AT, MAILING_MANAGEMENT_INVALID_PHONE,
+        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
+        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -733,7 +736,8 @@ class AsyncMailingsResource(AsyncAPIResource):
         Args:
           mailing_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -774,16 +778,16 @@ class AsyncMailingsResource(AsyncAPIResource):
           mailing_id: Identifier in the path
           mailing_type_id: 1: Simple (sent at once), 2: Delayed (sent at scheduled_at).
           mailing_status_id: 1: Draft, 2: Planned, 3: In process, 4: Ended, 5: Canceled.
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`. Used by a call mailing.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         PARSING_DATE_TIME_EXCEPTION, MAILING_MANAGEMENT_INVALID_STATUS_FOR_UPDATE,
         MAILING_MANAGEMENT_INVALID_STATUS_FOR_CANCEL, MAILING_MANAGEMENT_INVALID_STATUS_FOR_SOFT_DELETE,
-        MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID, MAILING_MANAGEMENT_INVALID_PHONE,
-        MAILING_MANAGEMENT_NO_RECIPIENTS, MAILING_MANAGEMENT_CONTACT_NOT_FOUND,
-        MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND, MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED,
-        TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION, SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE.
+        MAILING_MANAGEMENT_INVALID_PHONE, MAILING_MANAGEMENT_NO_RECIPIENTS,
+        MAILING_MANAGEMENT_CONTACT_NOT_FOUND, MAILING_MANAGEMENT_CONTACT_GROUP_NOT_FOUND,
+        MAILING_MANAGEMENT_DONGLE_SMS_LIMIT_EXCEEDED, TMP_FILE_NOT_FOUND, DONGLE_FIRMWARE_UPDATING_EXCEPTION,
+        SMS_ERROR_IDENTIFIER_EMPTY_MESSAGE, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -827,7 +831,7 @@ class AsyncMailingsResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, MAILING_NOT_FOUND,
         MAILING_MANAGEMENT_INVALID_STATUS_FOR_HARD_DELETE, DONGLE_NOT_FOUND_EXCEPTION,
-        MAILING_MANAGEMENT_DONGLE_TARIFF_INVALID.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """

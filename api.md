@@ -1,10 +1,12 @@
 # API reference
 
-Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml) (Teleleo API 1.2.0). `AsyncTeleleo` has the same methods; they are coroutines and return `AsyncPage` instead of `SyncPage`.
+Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml) (Teleleo API 1.3.0). `AsyncTeleleo` has the same methods; they are coroutines and return `AsyncPage` instead of `SyncPage`.
 
 Models and enums are importable from `teleleo.types`.
 
-Every method sends the API key in the `auth-key` header. Use an organization API key (`tlk_...`): create it in the Teleleo cabinet, in the team settings of the organization (API keys), with a role. The Capability column names what the role of the key needs for a method; a key without it gets `PermissionDeniedError` with `error_message` `ORGANIZATION_CAPABILITY_FORBIDDEN`. Roles and rate limits are described in the [README](README.md#api-keys). The legacy user key (cabinet Settings → API key) has every capability, but it is deprecated and will be removed in API v2.
+Every method except `plans.get_catalog()` needs the API key and sends it in the `auth-key` header; `plans.get_catalog()` needs no key (the Capability column says *no key*), so a client created without a key can call it. Use an organization API key (`tlk_...`): create it in the Teleleo cabinet, in the team settings of the organization (API keys), with a role. The Capability column names what the role of the key needs for a method; a key without it gets `PermissionDeniedError` with `error_message` `ORGANIZATION_CAPABILITY_FORBIDDEN`. Roles and rate limits are described in the [README](README.md#api-keys). The legacy user key (cabinet Settings → API key) has every capability, but it is deprecated and will be removed in API v2.
+
+The API works only for modems with an active subscription (a trial counts as one). Without one a method raises `BadRequestError` with `error_message` `BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE`, and lists leave out the objects of modems without a subscription; `dongles.list()`, `dongles.get()` and the methods that need no key are not affected. See [Errors](README.md#errors) in the README.
 
 ## `client.dongles`
 
@@ -14,7 +16,7 @@ Modems of the account and their commands: reboot, Wi-Fi, Wi-Fi extender, number,
 |---|---|---|---|---|
 | `list(**params)` | `GET /dongle` | `SyncPage[DongleListItem]` | `device.view` | List modems |
 | `reboot(dongle_id)` | `POST /dongle/{dongle_id}/reboot` | `bool` | `device.manage` | Reboot modem |
-| `get_wifi_clients(dongle_id)` | `GET /dongle/{dongle_id}/wifi/clients` | `DongleWifiClientList` | `network.view` | List devices on modem Wi-Fi |
+| `get_wifi_clients(dongle_id)` | `GET /dongle/{dongle_id}/wifi/clients` | `DongleWifiClientList` | `network.view` | List devices on modem Wi-Fi (modem firmware 4.5.8 or later) |
 | `enable_wifi(dongle_id)` | `POST /dongle/{dongle_id}/wifi/enable` | `bool` | `device.manage` | Enable modem Wi-Fi |
 | `disable_wifi(dongle_id)` | `POST /dongle/{dongle_id}/wifi/disable` | `bool` | `device.manage` | Disable modem Wi-Fi |
 | `set_wifi_credentials(dongle_id, hotspot_name=…, hotspot_password=…)` | `POST /dongle/{dongle_id}/wifi/credentials` | `bool` | `device.manage` | Set modem Wi-Fi credentials |
@@ -22,6 +24,8 @@ Modems of the account and their commands: reboot, Wi-Fi, Wi-Fi extender, number,
 | `disable_wifi_extender(dongle_id)` | `POST /dongle/{dongle_id}/wifi-extender/disable` | `bool` | `device.manage` | Disable Wi-Fi extender |
 | `scan_wifi_networks(dongle_id)` | `POST /dongle/{dongle_id}/wifi-extender/networks` | `bool` | `device.manage` | Scan Wi-Fi networks |
 | `update_offline_notification(dongle_id, is_enabled=…)` | `PUT /dongle/{dongle_id}/setting/offline-notification` | `bool` | `device.manage` | Set offline notification |
+| `update_wifi_isolation(dongle_id, is_enabled=…)` | `PUT /dongle/{dongle_id}/setting/wifi-isolation` | `bool` | `device.manage` | Set Wi-Fi isolation (modem firmware 5.1.0 or later) |
+| `update_usb_gateway(dongle_id, is_enabled=…)` | `PUT /dongle/{dongle_id}/setting/usb-gateway` | `bool` | `device.manage` | Set USB gateway mode (modem firmware 5.1.0 or later) |
 | `set_number(dongle_id, number=…)` | `PUT /dongle/{dongle_id}/number` | `bool` | `device.manage` | Set modem number |
 | `get(dongle_id)` | `GET /dongle/{dongle_id}` | `Dongle` | `device.view` | Get modem |
 | `update(dongle_id, **params)` | `PUT /dongle/{dongle_id}` | `Dongle` | `device.manage` | Update modem |
@@ -187,3 +191,11 @@ Downloads, temporary audio uploads and text-to-speech.
 | `download_tmp(file_id)` | `GET /file/tmp/{file_id}` | `bytes` | `automation.manage` | Get temporary file |
 | `upload_tmp(file_base64=…, file_name=…, **params)` | `POST /file/upload-tmp` | `TmpFile` | `automation.manage` | Upload temporary file |
 | `generate_speech(text=…, voice=…, language=…)` | `POST /file/generate-speech` | `TmpFile` | `automation.manage` | Generate speech |
+
+## `client.plans`
+
+Prices of Teleleo: the subscriptions of the cabinet and the products of the store. Public, without a key.
+
+| Method | HTTP | Returns | Capability | Description |
+|---|---|---|---|---|
+| `get_catalog(**params)` | `GET /plan` | `PlanCatalog` | *no key* | List plans and prices |

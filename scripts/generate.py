@@ -41,6 +41,7 @@ RESOURCES: Dict[str, Tuple[str, str]] = {
     "socks_proxies": ("SocksProxies", "DongleSocksProxy"),
     "sip_users": ("SipUsers", "Sip"),
     "files": ("Files", "File"),
+    "plans": ("Plans", "Plan"),
 }
 
 # operationId -> (client attribute, method name). Every operation of the spec must be listed.
@@ -61,6 +62,8 @@ OPERATIONS: Dict[str, Tuple[str, str]] = {
     "getDongleSimIdentifiers": ("dongles", "get_sim_identifiers"),
     "listDongleStatistics": ("dongles", "list_statistics"),
     "getDongleWifiClients": ("dongles", "get_wifi_clients"),
+    "updateDongleWifiIsolation": ("dongles", "update_wifi_isolation"),
+    "updateDongleUsbGateway": ("dongles", "update_usb_gateway"),
     "listSms": ("sms", "list"),
     "listDongleSms": ("sms", "list_for_dongle"),
     "getSms": ("sms", "get"),
@@ -129,6 +132,7 @@ OPERATIONS: Dict[str, Tuple[str, str]] = {
     "getTmpFile": ("files", "download_tmp"),
     "uploadTmpFile": ("files", "upload_tmp"),
     "generateSpeech": ("files", "generate_speech"),
+    "getPlanList": ("plans", "get_catalog"),
 }
 
 # Body fields whose name clashes with a path parameter: (operationId, field) -> Python argument name.
@@ -193,7 +197,10 @@ def wrap(text: str, indent: str, width: int = 110) -> List[str]:
         if not para.strip():
             lines.append("")
             continue
-        lines.extend(textwrap.wrap(para, width=width, initial_indent=indent, subsequent_indent=indent) or [indent])
+        lines.extend(
+            textwrap.wrap(para, width=width, initial_indent=indent, subsequent_indent=indent, break_on_hyphens=False)
+            or [indent]
+        )
     return lines
 
 
@@ -440,6 +447,15 @@ class Operation:
     error_codes: List[str] = field(default_factory=list)
     capabilities: List[str] = field(default_factory=list)
     min_firmware: Optional[str] = None
+    requires_key: bool = True
+
+
+def requires_key(op: Dict[str, Any]) -> bool:
+    """False for a public operation: `security: []`, or a requirement list that allows no key (`{}`)."""
+    security = op.get("security", spec.get("security"))
+    if security is None:
+        return True
+    return len(security) > 0 and {} not in security
 
 
 def resolve(schema: Dict[str, Any]) -> Dict[str, Any]:
@@ -579,6 +595,7 @@ for path, path_item in spec["paths"].items():
                 error_codes=list(op.get("x-error-codes") or []),
                 capabilities=[capability] if isinstance(capability, str) else list(capability),
                 min_firmware=str(min_firmware) if min_firmware is not None else None,
+                requires_key=requires_key(op),
             )
         )
 
@@ -739,7 +756,9 @@ def method_doc(op: Operation) -> List[str]:
     for a in op.args:
         if a.description:
             text = doc_text(a.description)
-            wrapped = textwrap.wrap(f"{a.name}: {text}", width=104, subsequent_indent="              ")
+            wrapped = textwrap.wrap(
+                f"{a.name}: {text}", width=104, subsequent_indent="              ", break_on_hyphens=False
+            )
             arg_lines += ["          " + w if i == 0 else "  " + w for i, w in enumerate(wrapped)]
     body = [doc_text(p) for p in parts]
     out = ['        """']
@@ -754,6 +773,12 @@ def method_doc(op: Operation) -> List[str]:
         out += [""] + wrap(f"Capability the role of an organization API key needs: {names}.", "        ")
     if op.min_firmware:
         out += [""] + wrap(f"Needs modem firmware {op.min_firmware} or later.", "        ")
+    if not op.requires_key:
+        out += [""] + wrap(
+            "Needs no API key: a client created without one can call it. A key the client has is sent, and the "
+            "API answers 401 (``AuthenticationError``) when that key is not valid.",
+            "        ",
+        )
     out.append('        """')
     return out
 
@@ -789,6 +814,8 @@ def method_lines(op: Operation, is_async: bool) -> List[str]:
     if op.has_body:
         common.append("extra_body=extra_body")
     common.append("timeout=timeout")
+    if not op.requires_key:
+        common.append("requires_key=False")
 
     if op.kind == "page":
         out.append(f"        return {aw}self._client._get_page(")
@@ -927,6 +954,16 @@ def emit_resources_init() -> str:
 
 
 def emit_api_md() -> str:
+    keyless = [f"`{o.resource}.{o.method_name}()`" for o in OPS if not o.requires_key]
+    if keyless:
+        names = " and ".join(keyless)
+        key_intro = (
+            f"Every method except {names} needs the API key and sends it in the `auth-key` header; "
+            f"{names} needs no key (the Capability column says *no key*), so a client created without a key can "
+            "call it. "
+        )
+    else:
+        key_intro = "Every method sends the API key in the `auth-key` header. "
     out = [
         "# API reference",
         "",
@@ -936,12 +973,17 @@ def emit_api_md() -> str:
         "",
         "Models and enums are importable from `teleleo.types`.",
         "",
-        "Every method sends the API key in the `auth-key` header. Use an organization API key (`tlk_...`): create it "
+        key_intro + "Use an organization API key (`tlk_...`): create it "
         "in the Teleleo cabinet, in the team settings of the organization (API keys), with a role. The Capability "
         "column names what the role of the key needs for a method; a key without it gets `PermissionDeniedError` "
         "with `error_message` `ORGANIZATION_CAPABILITY_FORBIDDEN`. Roles and rate limits are described in the "
         "[README](README.md#api-keys). The legacy user key (cabinet Settings → API key) has every capability, but "
         "it is deprecated and will be removed in API v2.",
+        "",
+        "The API works only for modems with an active subscription (a trial counts as one). Without one a method "
+        "raises `BadRequestError` with `error_message` `BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE`, "
+        "and lists leave out the objects of modems without a subscription; `dongles.list()`, `dongles.get()` and "
+        "the methods that need no key are not affected. See [Errors](README.md#errors) in the README.",
     ]
     for attr, (stem, tag) in RESOURCES.items():
         tag_desc = next((t.get("description", "") for t in spec.get("tags", []) if t["name"] == tag), "")
@@ -961,9 +1003,10 @@ def emit_api_md() -> str:
             if any(a.location != "path" and not a.required for a in o.args):
                 args.append("**params")
             ret = o.return_type.replace("Page[", "SyncPage[")
-            caps = ", ".join(f"`{c}`" for c in o.capabilities)
+            caps = ", ".join(f"`{c}`" for c in o.capabilities) if o.requires_key else "*no key*"
+            summary = o.summary + (f" (modem firmware {o.min_firmware} or later)" if o.min_firmware else "")
             out.append(
-                f"| `{o.method_name}({', '.join(args)})` | `{o.http_method} {o.path}` | `{ret}` | {caps} | {o.summary} |"
+                f"| `{o.method_name}({', '.join(args)})` | `{o.http_method} {o.path}` | `{ret}` | {caps} | {summary} |"
             )
     return "\n".join(out) + "\n"
 
@@ -1035,7 +1078,11 @@ def emit_tests() -> str:
             f"    ({o.resource!r}, {o.method_name!r}, [{', '.join(args)}], {{{', '.join(f'{k!r}: {v}' for k, v in kwargs.items())}}}, "
             f"{o.http_method!r}, {url_path!r}, {response}, {o.kind!r}, {expect!r}, {body_keys!r}),"
         )
-    return f'''{HEADER}"""One request per operation of the spec: method, path, auth header, required body fields and the result type."""
+    keyless = sorted((o.resource, o.method_name) for o in OPS if not o.requires_key)
+    return f'''{HEADER}"""One request per operation of the spec: method, path, auth header, required body fields and the result type.
+
+Without an API key the operations that need one raise before anything is sent; the public ones still work.
+"""
 
 from __future__ import annotations
 
@@ -1047,13 +1094,16 @@ import pytest
 import respx
 
 import teleleo.types as types
-from teleleo import AsyncPage, AsyncTeleleo, SyncPage, Teleleo
+from teleleo import AsyncPage, AsyncTeleleo, SyncPage, Teleleo, TeleleoError
 
 BASE_URL = "https://api.example.test/react_api"
 
 CASES: List[Any] = [
 {chr(10).join(cases)}
 ]
+
+# Operations with `security: []`: they need no API key.
+KEYLESS = {{{", ".join(repr(k) for k in keyless)}}}
 
 
 def _check_result(result: Any, kind: str, expect: str) -> None:
@@ -1125,6 +1175,52 @@ async def test_async(
     result = await getattr(getattr(client, resource), method)(*args, **kwargs)
     _check_request(route, body_keys)
     _check_result(result, kind, expect)
+
+
+@pytest.mark.parametrize(
+    "resource, method, args, kwargs, http_method, path, response, kind, expect, body_keys",
+    CASES,
+    ids=[f"{{c[0]}}.{{c[1]}}" for c in CASES],
+)
+@respx.mock
+def test_sync_without_key(
+    resource: str, method: str, args: List[Any], kwargs: Dict[str, Any], http_method: str, path: str,
+    response: Optional[Dict[str, Any]], kind: str, expect: str, body_keys: List[str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = _route(http_method, path, response)
+    client = Teleleo(base_url=BASE_URL, max_retries=0)
+    if (resource, method) in KEYLESS:
+        result = getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
+        _check_result(result, kind, expect)
+    else:
+        with pytest.raises(TeleleoError, match="needs an API key"):
+            getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "resource, method, args, kwargs, http_method, path, response, kind, expect, body_keys",
+    CASES,
+    ids=[f"{{c[0]}}.{{c[1]}}" for c in CASES],
+)
+@respx.mock
+async def test_async_without_key(
+    resource: str, method: str, args: List[Any], kwargs: Dict[str, Any], http_method: str, path: str,
+    response: Optional[Dict[str, Any]], kind: str, expect: str, body_keys: List[str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = _route(http_method, path, response)
+    client = AsyncTeleleo(base_url=BASE_URL, max_retries=0)
+    if (resource, method) in KEYLESS:
+        result = await getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
+        _check_result(result, kind, expect)
+    else:
+        with pytest.raises(TeleleoError, match="needs an API key"):
+            await getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 0
 
 
 def test_every_operation_is_covered() -> None:

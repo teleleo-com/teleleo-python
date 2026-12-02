@@ -34,7 +34,8 @@ class SipUsersResource(SyncAPIResource):
         Args:
           dongle_call_type_ids: Array of integers representing dongle call type IDs
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """
@@ -67,7 +68,8 @@ class SipUsersResource(SyncAPIResource):
         Args:
           sip_user_id: Identifier in the path
 
-        Error codes (``error_message``): PBX_SIP_ERROR_IDENTIFIER_CANT_FIND_PBX_USER.
+        Error codes (``error_message``): PBX_SIP_ERROR_IDENTIFIER_CANT_FIND_PBX_USER,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """
@@ -102,7 +104,8 @@ class AsyncSipUsersResource(AsyncAPIResource):
         Args:
           dongle_call_type_ids: Array of integers representing dongle call type IDs
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """
@@ -135,7 +138,8 @@ class AsyncSipUsersResource(AsyncAPIResource):
         Args:
           sip_user_id: Identifier in the path
 
-        Error codes (``error_message``): PBX_SIP_ERROR_IDENTIFIER_CANT_FIND_PBX_USER.
+        Error codes (``error_message``): PBX_SIP_ERROR_IDENTIFIER_CANT_FIND_PBX_USER,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """

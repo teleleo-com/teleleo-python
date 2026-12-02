@@ -45,7 +45,8 @@ class FollowUpSmsSettingsResource(SyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -120,7 +121,7 @@ class FollowUpSmsSettingsResource(SyncAPIResource):
           follow_up_sms_setting_id: Follow Up Sms Setting ID
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
-        FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION.
+        FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -242,7 +243,8 @@ class AsyncFollowUpSmsSettingsResource(AsyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -317,7 +319,7 @@ class AsyncFollowUpSmsSettingsResource(AsyncAPIResource):
           follow_up_sms_setting_id: Follow Up Sms Setting ID
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION,
-        FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION.
+        FOLLOW_UP_SMS_SETTING_NOT_FOUND_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """

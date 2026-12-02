@@ -9,10 +9,12 @@ from teleleo.types import (
     Call,
     CallTranscript,
     CallTranscriptStatus,
+    Dongle,
     DongleListItem,
     DongleOnlineErrorCode,
     DongleWifiClientList,
     Mailing,
+    PlanCatalog,
     Sms,
     SmsStatus,
     SmsType,
@@ -116,3 +118,74 @@ def test_dongle_wifi_clients() -> None:
     )
     assert answer.count == 1 and answer.clients[0].hostname == "Pixel-7" and answer.clients[0].ip is None
     assert answer.updated_at == dt.datetime(2026, 11, 9, 12, tzinfo=UTC)
+
+
+def test_lifetime_modem_and_settings() -> None:
+    item = DongleListItem.construct_from(
+        {
+            "dongle_id": 1,
+            "is_trial": False,
+            "is_tariff_package_active": True,
+            "is_lifetime": True,
+            "tariff_package_end": None,
+            "trial_end": None,
+            "dongle_setting": {
+                "is_offline_notification_enabled": True,
+                "is_wifi_isolation_enabled": True,
+                "is_usb_gateway_enabled": False,
+            },
+        }
+    )
+    assert item.is_lifetime is True and item.tariff_package_end is None
+    assert item.dongle_setting is not None
+    assert item.dongle_setting.is_wifi_isolation_enabled is True
+    assert item.dongle_setting.is_usb_gateway_enabled is False
+
+    dongle = Dongle.construct_from(
+        {
+            "dongle_id": 1,
+            "is_lifetime": False,
+            "dongle_setting": {"is_usb_gateway_enabled": True},
+            "public_vpn_server": {"type": "IKEv2", "address": "gw.teleleo.com", "remote_id": "gw.teleleo.com"},
+        }
+    )
+    assert dongle.is_lifetime is False
+    assert dongle.dongle_setting is not None and dongle.dongle_setting.is_usb_gateway_enabled is True
+    assert dongle.dongle_setting.is_wifi_isolation_enabled is None  # absent in the answer
+    assert dongle.public_vpn_server is not None and dongle.public_vpn_server.address == "gw.teleleo.com"
+
+
+def test_plan_catalog() -> None:
+    catalog = PlanCatalog.construct_from(
+        {
+            "currency": "GBP",
+            "subscriptions": [
+                {
+                    "plan": "yearly",
+                    "name": "Yearly",
+                    "period_type": "year",
+                    "period": 1,
+                    "price": "100.00",
+                    "features": ["Forwarding of SMS and calls"],
+                }
+            ],
+            "products": [
+                {
+                    "handle": "teleleo-modem-12-months",
+                    "title": "Teleleo Modem + 12 months",
+                    "price": "135.00",
+                    "subscription_months": 12,
+                    "features": ["4G USB modem for your own SIM card"],
+                    "url": "https://teleleo.com/products/teleleo-modem-12-months",
+                    "is_available": False,
+                }
+            ],
+            "updated_at": "2026-11-30 21:00:00.25",
+        }
+    )
+    subscription, product = catalog.subscriptions[0], catalog.products[0]
+    assert subscription.plan == "yearly" and subscription.period_type == "year" and subscription.period == 1
+    assert subscription.price == "100.00" and isinstance(subscription.price, str)  # no float rounding
+    assert product.price == "135.00" and product.subscription_months == 12 and product.is_available is False
+    assert catalog.updated_at == dt.datetime(2026, 11, 30, 21, 0, 0, 250000, tzinfo=UTC)
+    assert catalog.to_dict()["products"][0]["price"] == "135.00"

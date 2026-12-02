@@ -66,7 +66,7 @@ class PublicVpnResource(SyncAPIResource):
           dongle_id: ID of the dongle
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        DONGLE_PUBLIC_VPN_ALREADY_DISABLED_EXCEPTION.
+        DONGLE_PUBLIC_VPN_ALREADY_DISABLED_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``network.manage``.
         """
@@ -121,6 +121,8 @@ class PublicVpnResource(SyncAPIResource):
         List public VPN sessions.
 
         Live VPN sessions of the modems of the account, as the VPN gateway reports them. Not paginated.
+
+        Error codes (``error_message``): BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``network.view``.
         """
@@ -190,7 +192,7 @@ class AsyncPublicVpnResource(AsyncAPIResource):
           dongle_id: ID of the dongle
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        DONGLE_PUBLIC_VPN_ALREADY_DISABLED_EXCEPTION.
+        DONGLE_PUBLIC_VPN_ALREADY_DISABLED_EXCEPTION, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``network.manage``.
         """
@@ -245,6 +247,8 @@ class AsyncPublicVpnResource(AsyncAPIResource):
         List public VPN sessions.
 
         Live VPN sessions of the modems of the account, as the VPN gateway reports them. Not paginated.
+
+        Error codes (``error_message``): BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``network.view``.
         """

@@ -38,7 +38,7 @@ print(sms.sms_id, sms.sms_status_id)
 
 ### API keys
 
-The library sends the key in the `auth-key` header of every request. Use an organization API key (`tlk_...`): it is created in the cabinet with a role and acts in its own organization only, with the rights of that role.
+The library sends the key in the `auth-key` header. Every method needs it except `plans.get_catalog()` (see [Plans and prices](#plans-and-prices)): a client created without a key can call that one, and any other method raises `TeleleoError` before it sends anything. Use an organization API key (`tlk_...`): it is created in the cabinet with a role and acts in its own organization only, with the rights of that role.
 
 | Role | What the key may do |
 |---|---|
@@ -97,6 +97,43 @@ for device in client.dongles.get_wifi_clients(1234).clients:  # modem firmware 4
 
 Every method and its arguments are listed in [api.md](api.md).
 
+### Wi-Fi isolation and USB gateway
+
+Two settings of the modem, both for modem firmware 5.1.0 and later (`firmware_version` in `dongles.list()`):
+
+```python
+# Devices on the modem Wi-Fi do not see each other or the computer on USB.
+client.dongles.update_wifi_isolation(1234, is_enabled=True)
+
+# The computer plugged into the modem over USB goes online through the modem (off by default).
+client.dongles.update_usb_gateway(1234, is_enabled=True)
+
+setting = client.dongles.get(1234).dongle_setting
+if setting:
+    print(setting.is_wifi_isolation_enabled, setting.is_usb_gateway_enabled)
+```
+
+- Wi-Fi isolation is sent to the modem in the same request; when the modem does not take it, the mode stays as it was and the method raises `BadRequestError` with `DONGLE_WIFI_API_EXCEPTION`. With firmware older than 5.1.0 the mode is only saved, and the modem gets it once it runs 5.1.0.
+- A change of the USB gateway reboots the modem to apply it (`dongle_online_status` 7, Rebooting). When the modem cannot be reached or runs firmware older than 5.1.0, the method raises `BadRequestError` with `DONGLE_SETTING_API_EXCEPTION`; firmware that cannot turn the gateway off gives `DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED`. The saved value is put back in both cases.
+
+### Plans and prices
+
+`plans.get_catalog()` gives the prices of Teleleo: the subscriptions of the cabinet (paid per modem) and the products of the store. It is the one method that needs no API key, so it works for a pricing page or a shop without any Teleleo account.
+
+```python
+from teleleo import Teleleo
+
+client = Teleleo()  # no key needed for the prices
+
+catalog = client.plans.get_catalog(currency="EUR")  # GBP by default; GBP and EUR are supported
+for plan in catalog.subscriptions:
+    print(plan.name, plan.price, catalog.currency, "per", plan.period, plan.period_type)
+for product in catalog.products:
+    print(product.title, product.price, catalog.currency, product.url, product.is_available)
+```
+
+Prices are decimal strings with two digits after the point, such as `"10.00"`; use `decimal.Decimal(plan.price)` to calculate with them, not `float`. The API caches the answer for 5 minutes, and `updated_at` tells when the prices were read: when they cannot be read, the last good answer is served for up to 24 hours. With nothing to serve the API answers 503 `PLAN_CATALOG_UNAVAILABLE` with `Retry-After`; the library waits and repeats the request, then raises `InternalServerError`. Another currency raises `BadRequestError` with `PLAN_CURRENCY_NOT_SUPPORTED`. A key the client has is sent with the request and must be valid, otherwise `AuthenticationError`. `Teleleo(api_key="")` is a client without a key even when `TELELEO_API_KEY` is set, and its copies from `with_options()` stay without one.
+
 ### Call transcripts
 
 When call transcription is on for the account, answered SIP calls get a transcript. `call.transcript` in `calls.list()` tells which calls have one and where it stands; the text comes from `calls.get_transcript()`.
@@ -151,6 +188,18 @@ except teleleo.APIConnectionError:
 
 API v1 answers 400, not 404, for a missing object; the library raises `NotFoundError` for both, so your code keeps working when the API moves to 404.
 
+The API works only for modems with an active subscription; a trial counts as one. Without one a method raises `BadRequestError` with `error_message` `BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE`: when a modem the request names has no subscription (its `dongle_id`, or the modem of the call, mailing, redirection or other object the request names), and on every method, contacts and files included, when no modem of the organization has one. Lists leave out the objects of modems without a subscription. `dongles.list()` and `dongles.get()` always answer, so you can see which modems are paid (`is_tariff_package_active`, `is_trial`, `is_lifetime`), and `plans.get_catalog()` is not affected. Paying for the modem in the cabinet opens the API again at once.
+
+```python
+try:
+    client.sms.send(1234, number="+447700900123", message="Hello")
+except teleleo.BadRequestError as e:
+    if e.error_message == "BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE":
+        print("Modem 1234 has no active subscription")
+    else:
+        raise
+```
+
 ### Retries and timeouts
 
 Requests that failed for a transient reason are repeated twice: connection errors, 429, and 408/502/503/504 for requests that are safe to repeat. The library waits as long as the `Retry-After` header says (up to 60 seconds), otherwise with exponential backoff. A POST (sending an SMS, creating a call) is repeated only when the server could not have acted on it, so a retry never sends an SMS twice.
@@ -175,7 +224,7 @@ except teleleo.RateLimitError as e:
     print(e.error_message, "- try again in", e.response.headers.get("retry-after"), "seconds")
 ```
 
-The legacy user key is not rate limited.
+The legacy user key spends the request budget of its owner: 1200 requests a minute per person, shared with that person's own use of the cabinet and the app, counted on most methods. Over it the API answers 429 with `error_message` `RATE_LIMIT_EXCEEDED` and `Retry-After`, and the library handles it the same way.
 
 ### Async
 
@@ -199,7 +248,7 @@ asyncio.run(main())
 
 | Argument | Environment variable | Default |
 |---|---|---|
-| `api_key` | `TELELEO_API_KEY` | required |
+| `api_key` | `TELELEO_API_KEY` | none; every method except `plans.get_catalog()` needs it |
 | `base_url` | `TELELEO_BASE_URL` | `https://app.teleleo.com/react_api` |
 | `timeout` | | 60 seconds |
 | `max_retries` | | 2 |

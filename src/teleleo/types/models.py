@@ -61,6 +61,9 @@ __all__ = [
     "MailingPhone",
     "PbxSipConnection",
     "PbxSipUser",
+    "PlanCatalog",
+    "PlanProduct",
+    "PlanSubscription",
     "PublicVpnSession",
     "Redirection",
     "RedirectionCondition",
@@ -398,6 +401,13 @@ class Dongle(BaseModel):
 
     is_trial: bool
 
+    is_lifetime: bool
+    """
+    The subscription of the modem is lifetime (a modem bought in the store with one) - it never ends and is
+    never billed. `is_tariff_package_active` is true; `tariff_package_id`, `tariff_package_end` and
+    `trial_end` are null; `is_trial` and `is_tariff_package_enabled` are false.
+    """
+
     trial_end: Optional[datetime.datetime]
     """UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`."""
 
@@ -418,15 +428,16 @@ class Dongle(BaseModel):
 
     wifi_extender_mode: Optional[int] = None
     """
-    Wi-Fi extender mode of the modem. Returned by the operations served by backend-api (GET /dongle, the
-    nested dongle of mailings); the operations served by backend return the same value as
-    dongle_wifi_extender_mode_id.
+    Wi-Fi extender mode of the modem. Returned in the dongle nested in a mailing by the operations served by
+    backend-api; GET /dongle/{dongle_id}, PUT /dongle/{dongle_id} and the operations served by backend return
+    the same value as dongle_wifi_extender_mode_id.
     """
 
     dongle_wifi_extender_mode_id: Optional[int] = None
     """
     Wi-Fi extender mode of the modem as GET /dongle/{dongle_id} and PUT /dongle/{dongle_id} return it (the
-    column name); the operations served by backend-api return it as wifi_extender_mode.
+    column name); the dongle nested in a mailing carries it as wifi_extender_mode when the operation is served
+    by backend-api.
     """
 
     dialplan_id: Optional[int] = None
@@ -437,21 +448,21 @@ class Dongle(BaseModel):
 
     dongle_setting: Optional[DongleDongleSetting] = None
     """
-    Per-modem settings the client may see. Returned by GET /dongle only, and only in full mode: absent - not
-    null - in is_short mode and when the modem has no settings.
+    Per-modem settings the client may see. Returned by GET /dongle/{dongle_id} and PUT /dongle/{dongle_id};
+    absent - not null - when the modem has no settings, and in the dongle nested in other objects.
     """
 
     public_vpn_endpoint: Optional[str] = None
     """
-    Use public_vpn_server.address. Returned by GET /dongle only, in full mode; null when the role of the key
-    has no network.view.
+    Use public_vpn_server.address. Returned by GET /dongle/{dongle_id} and PUT /dongle/{dongle_id}, absent in
+    the dongle nested in other objects; null when the role of the key has no network.view.
     """
 
     public_vpn_server: Optional[DonglePublicVpnServer] = None
     """
     VPN gateway the client connects to with public_vpn_login and public_vpn_password, the same for every
-    dongle. Returned by GET /dongle only, and only in full mode: absent - not null - in is_short mode and when
-    the role of the key has no network.view.
+    dongle. Returned by GET /dongle/{dongle_id} and PUT /dongle/{dongle_id}: absent - not null - in the dongle
+    nested in other objects and when the role of the key has no network.view.
     """
 
     dongle_online_status: Optional[DongleOnlineStatus] = None
@@ -490,14 +501,28 @@ class DongleBootstrapDongle(BaseModel):
 
 class DongleDongleSetting(BaseModel):
     """
-    Per-modem settings the client may see. Returned by GET /dongle only, and only in full mode: absent - not
-    null - in is_short mode and when the modem has no settings.
+    Per-modem settings the client may see. Returned by GET /dongle/{dongle_id} and PUT /dongle/{dongle_id};
+    absent - not null - when the modem has no settings, and in the dongle nested in other objects.
     """
 
     is_offline_notification_enabled: Optional[bool] = None
     """
-    Email the owner when the modem goes offline. Written via PUT /dongle/{dongle_id}/setting/offline-
-    notification.
+    Email the owner when the modem goes offline. Written via PUT
+    /dongle/{dongle_id}/setting/offline-notification.
+    """
+
+    is_usb_gateway_enabled: Optional[bool] = None
+    """
+    The modem is the gateway (default route and DNS) of the computer plugged into it over USB. Off by default.
+    Takes effect from modem firmware 5.1.0 (firmware_version); older firmware is always the gateway. Written
+    via PUT /dongle/{dongle_id}/setting/usb-gateway.
+    """
+
+    is_wifi_isolation_enabled: Optional[bool] = None
+    """
+    The saved Wi-Fi isolation mode of the modem; true means devices on its Wi-Fi do not see each other or the
+    computer on USB. Applied by modem firmware 5.1.0 or newer; older firmware does not isolate, whatever the
+    value. Written via PUT /dongle/{dongle_id}/setting/wifi-isolation.
     """
 
 
@@ -577,6 +602,12 @@ class DongleListItem(BaseModel):
 
     is_trial: bool
 
+    is_lifetime: bool
+    """
+    The subscription of the modem is lifetime - it never ends and is never billed (`tariff_package_end` and
+    `trial_end` are null, `is_tariff_package_active` is true).
+    """
+
     trial_end: Optional[datetime.datetime] = None
     """UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`."""
 
@@ -601,8 +632,8 @@ class DongleListItem(BaseModel):
     dongle_online_status: Optional[DongleOnlineStatus]
     """
     1: Offline, 2: Online processing (connecting), 3: Error (see dongle_online_error_code_id), 4: Manual phone
-    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot). Null
-    when not set.
+    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by
+    PUT /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem). Null when not set.
     """
 
     is_wifi_extender_processing: bool
@@ -644,6 +675,15 @@ class DongleListItemDongleSetting(BaseModel):
     """Per-modem settings the client may see; absent when the modem has no settings."""
 
     is_offline_notification_enabled: Optional[bool] = None
+
+    is_usb_gateway_enabled: Optional[bool] = None
+    """
+    The modem is the gateway (default route and DNS) of the computer plugged into it over USB. Off by default.
+    Takes effect from modem firmware 5.1.0 (firmware_version); older firmware is always the gateway. Written
+    via PUT /dongle/{dongle_id}/setting/usb-gateway.
+    """
+
+    is_wifi_isolation_enabled: Optional[bool] = None
 
 
 class DongleListItemPublicVpnServer(BaseModel):
@@ -703,8 +743,8 @@ class DongleNetworkInfo(BaseModel):
 class DonglePublicVpnServer(BaseModel):
     """
     VPN gateway the client connects to with public_vpn_login and public_vpn_password, the same for every
-    dongle. Returned by GET /dongle only, and only in full mode: absent - not null - in is_short mode and when
-    the role of the key has no network.view.
+    dongle. Returned by GET /dongle/{dongle_id} and PUT /dongle/{dongle_id}: absent - not null - in the dongle
+    nested in other objects and when the role of the key has no network.view.
     """
 
     type: str
@@ -915,6 +955,84 @@ class PbxSipUser(BaseModel):
     pbx_sip_connections: List[PbxSipConnection]
 
 
+class PlanCatalog(BaseModel):
+    """The prices of Teleleo in one currency and what each plan or product includes (see GET /plan)."""
+
+    currency: str
+    """The currency of every price of the answer."""
+
+    subscriptions: List[PlanSubscription]
+    """
+    The subscriptions of the cabinet, in the order Teleleo shows them; monthly before yearly unless that order
+    says otherwise.
+    """
+
+    products: List[PlanProduct]
+    """
+    The products of the store, the modem alone first (subscription_months null), then by subscription_months
+    ascending, then by title.
+    """
+
+    updated_at: datetime.datetime
+    """
+    When the prices of this answer were read; up to 24 hours old when they could not be read since (see GET
+    /plan). UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`.
+    """
+
+
+class PlanProduct(BaseModel):
+    """A product of the Teleleo store."""
+
+    handle: str
+    """The id of the product in the store; the last segment of url."""
+
+    title: str
+    """The name of the product in the store."""
+
+    price: str
+    """The lowest price of the product in the currency of the answer, a decimal with two digits after the point."""
+
+    subscription_months: Optional[int]
+    """The months of subscription that come with the modem; null for the modem alone."""
+
+    features: List[str]
+    """
+    What the product includes, one line each, in the order to show them; empty when the store does not
+    describe it.
+    """
+
+    url: str
+    """The page of the product in the store."""
+
+    is_available: bool
+    """Whether the store sells the product now."""
+
+
+class PlanSubscription(BaseModel):
+    """A subscription of the cabinet; a subscription is paid per modem."""
+
+    plan: str
+    """The plan."""
+
+    name: str
+    """The name of the plan to show."""
+
+    period_type: str
+    """The unit of the billing period."""
+
+    period: int
+    """The length of the billing period, in period_type."""
+
+    price: str
+    """The price of one billing period in the currency of the answer, a decimal with two digits after the point."""
+
+    features: List[str]
+    """
+    What the plan includes, one line each, in the order to show them; empty when Teleleo has not described the
+    plan.
+    """
+
+
 class PublicVpnSession(BaseModel):
     ip: str
     """Client address inside the VPN."""
@@ -1000,7 +1118,10 @@ class RedirectionParams(BaseModel):
     """
 
     email: Optional[str] = None
-    """One e-mail address to deliver to (types 1 and 2)."""
+    """
+    One e-mail address to deliver to (types 1 and 2); an address with a control character, such as a line
+    break, is refused.
+    """
 
     emails: Optional[List[str]] = None
     """E-mail addresses to deliver to (types 1 and 2); each must be a valid address."""
@@ -1018,7 +1139,10 @@ class RedirectionParams(BaseModel):
     """Optional text stored with the redirection."""
 
     url: Optional[str] = None
-    """URL that receives the event (types 4 and 5, required)."""
+    """
+    URL that receives the event (types 4 and 5, required); an http or https URL of a public host, so an
+    address of a private network, a single-label or internal name and any other scheme are refused.
+    """
 
 
 class Sms(BaseModel):
@@ -1201,6 +1325,9 @@ for _model in (
     MailingPhone,
     PbxSipConnection,
     PbxSipUser,
+    PlanCatalog,
+    PlanProduct,
+    PlanSubscription,
     PublicVpnSession,
     Redirection,
     RedirectionCondition,

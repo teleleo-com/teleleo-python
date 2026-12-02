@@ -63,7 +63,8 @@ class CallScenariosResource(SyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -112,8 +113,8 @@ class CallScenariosResource(SyncAPIResource):
         in call_scenario_apply_status_id.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_HAS_SIP_TYPE_EXCEPTION,
@@ -160,7 +161,8 @@ class CallScenariosResource(SyncAPIResource):
         Args:
           call_scenario_id: Call scenario id
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -198,8 +200,8 @@ class CallScenariosResource(SyncAPIResource):
 
         Args:
           call_scenario_id: Call scenario id
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`.
           version_uuid: Version of the scenario the client edited; a different current version answers 409
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
@@ -250,7 +252,8 @@ class CallScenariosResource(SyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_UNAVAILABLE_EXCEPTION,
-        CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION.
+        CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """
@@ -343,7 +346,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -392,8 +396,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
         in call_scenario_apply_status_id.
 
         Args:
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_HAS_SIP_TYPE_EXCEPTION,
@@ -440,7 +444,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
         Args:
           call_scenario_id: Call scenario id
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.view``.
         """
@@ -478,8 +483,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
 
         Args:
           call_scenario_id: Call scenario id
-          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST /file/generate-
-                speech, `<2 hex>/<32 hex>/<file name>`.
+          tmp_file_id: Temporary audio file: tmp_file_id returned by POST /file/upload-tmp or POST
+                /file/generate-speech, `<2 hex>/<32 hex>/<file name>`.
           version_uuid: Version of the scenario the client edited; a different current version answers 409
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
@@ -530,7 +535,8 @@ class AsyncCallScenariosResource(AsyncAPIResource):
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_SCENARIO_NOT_FOUND_EXCEPTION,
         CALL_SCENARIO_MANAGEMENT_DONGLE_UNAVAILABLE_EXCEPTION,
-        CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION.
+        CALL_SCENARIO_MANAGEMENT_VERSION_CONFLICT_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``automation.manage``.
         """

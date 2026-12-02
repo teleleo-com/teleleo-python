@@ -7,26 +7,21 @@ from typing import Optional, Type, Union
 import httpx
 
 from ._base_client import DEFAULT_BASE_URL, DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT, AsyncAPIClient, SyncAPIClient
-from ._exceptions import TeleleoError
 from ._types import NOT_GIVEN, Headers, NotGiven, Timeout
 from .resources import AsyncResources, SyncResources
 
 __all__ = ["Teleleo", "AsyncTeleleo"]
 
-_MISSING_KEY = (
-    "The API key is not set: pass api_key to the client or set the TELELEO_API_KEY environment variable. "
-    "Create an organization API key in the Teleleo cabinet, in the team settings of the organization (API keys)."
-)
-
 
 def _resolve(
     api_key: Optional[str], base_url: Union[str, httpx.URL, None], timeout: Union[Timeout, NotGiven]
-) -> tuple[str, str, Timeout]:
+) -> tuple[Optional[str], str, Timeout]:
+    # A client without a key is allowed: the public operations (plans.get_catalog) need none, and every other
+    # method raises TeleleoError before it sends anything. An empty api_key means no key: TELELEO_API_KEY is read
+    # only when api_key is None.
     key = api_key if api_key is not None else os.environ.get("TELELEO_API_KEY")
-    if not key:
-        raise TeleleoError(_MISSING_KEY)
     url = str(base_url) if base_url is not None else (os.environ.get("TELELEO_BASE_URL") or DEFAULT_BASE_URL)
-    return key, url, DEFAULT_TIMEOUT if isinstance(timeout, NotGiven) else timeout
+    return key or None, url, DEFAULT_TIMEOUT if isinstance(timeout, NotGiven) else timeout
 
 
 class Teleleo(SyncResources, SyncAPIClient):
@@ -43,6 +38,9 @@ class Teleleo(SyncResources, SyncAPIClient):
     Args:
         api_key: An organization API key (``tlk_...``) from the Teleleo cabinet, team settings of the organization -
             API keys. Defaults to ``TELELEO_API_KEY``. The legacy user key (Settings - API key) is deprecated.
+            A client without a key can call ``plans.get_catalog()`` only; every other method raises
+            ``TeleleoError`` before it sends the request. Pass ``api_key=""`` for a client without a key even when
+            ``TELELEO_API_KEY`` is set.
         base_url: Defaults to ``TELELEO_BASE_URL``, then to ``https://app.teleleo.com/react_api``.
         timeout: Seconds or an ``httpx.Timeout``; 60 seconds by default.
         max_retries: How many times to repeat a request that failed for a transient reason; 2 by default.
@@ -87,7 +85,7 @@ class Teleleo(SyncResources, SyncAPIClient):
             client.with_options(timeout=5, max_retries=0).dongles.list()
         """
         return Teleleo(
-            api_key=api_key or self.api_key,
+            api_key=api_key or self.api_key or "",  # a copy of a client without a key stays without one
             base_url=base_url or self.base_url,
             timeout=self.timeout if isinstance(timeout, NotGiven) else timeout,
             max_retries=self.max_retries if max_retries is None else max_retries,
@@ -157,7 +155,7 @@ class AsyncTeleleo(AsyncResources, AsyncAPIClient):
     ) -> AsyncTeleleo:
         """A copy of the client with some options changed; it shares the connection pool with this one."""
         return AsyncTeleleo(
-            api_key=api_key or self.api_key,
+            api_key=api_key or self.api_key or "",  # a copy of a client without a key stays without one
             base_url=base_url or self.base_url,
             timeout=self.timeout if isinstance(timeout, NotGiven) else timeout,
             max_retries=self.max_retries if max_retries is None else max_retries,

@@ -68,7 +68,10 @@ class RedirectionParamsParam(TypedDict, total=False):
     """
 
     email: str
-    """One e-mail address to deliver to (types 1 and 2)."""
+    """
+    One e-mail address to deliver to (types 1 and 2); an address with a control character, such as a line
+    break, is refused.
+    """
 
     emails: List[str]
     """E-mail addresses to deliver to (types 1 and 2); each must be a valid address."""
@@ -86,4 +89,7 @@ class RedirectionParamsParam(TypedDict, total=False):
     """Optional text stored with the redirection."""
 
     url: str
-    """URL that receives the event (types 4 and 5, required)."""
+    """
+    URL that receives the event (types 4 and 5, required); an http or https URL of a public host, so an
+    address of a private network, a single-label or internal name and any other scheme are refused.
+    """

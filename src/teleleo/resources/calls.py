@@ -75,7 +75,8 @@ class CallsResource(SyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.view``.
         """
@@ -129,7 +130,8 @@ class CallsResource(SyncAPIResource):
         Args:
           call_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.view``.
         """
@@ -165,7 +167,8 @@ class CallsResource(SyncAPIResource):
           contact_id: Contact whose phone is called; an alternative to number.
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND, CALL_ERROR_IDENTIFIER_EMPTY_FIELDS,
-        CALL_ERROR_INVALID_RECEIVER_NUMBER, CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND.
+        CALL_ERROR_INVALID_RECEIVER_NUMBER, CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """
@@ -198,7 +201,8 @@ class CallsResource(SyncAPIResource):
           dongle_id: Identifier in the path
           call_id: Identifier in the path
 
-        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND.
+        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.view``.
         """
@@ -229,7 +233,8 @@ class CallsResource(SyncAPIResource):
           dongle_id: Identifier in the path
           call_id: Identifier in the path
 
-        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND.
+        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """
@@ -301,7 +306,8 @@ class AsyncCallsResource(AsyncAPIResource):
           order: Sort direction, sent together with order_by. Without order_by and order the list is newest first:
                 created_at descending, then the id descending.
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, PARSING_DATE_TIME_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.view``.
         """
@@ -355,7 +361,8 @@ class AsyncCallsResource(AsyncAPIResource):
         Args:
           call_id: Identifier in the path
 
-        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION.
+        Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.view``.
         """
@@ -391,7 +398,8 @@ class AsyncCallsResource(AsyncAPIResource):
           contact_id: Contact whose phone is called; an alternative to number.
 
         Error codes (``error_message``): DONGLE_ERROR_DONGLE_NOT_FOUND, CALL_ERROR_IDENTIFIER_EMPTY_FIELDS,
-        CALL_ERROR_INVALID_RECEIVER_NUMBER, CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND.
+        CALL_ERROR_INVALID_RECEIVER_NUMBER, CONTACT_ERROR_IDENTIFIER_CONTACT_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """
@@ -424,7 +432,8 @@ class AsyncCallsResource(AsyncAPIResource):
           dongle_id: Identifier in the path
           call_id: Identifier in the path
 
-        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND.
+        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.view``.
         """
@@ -455,7 +464,8 @@ class AsyncCallsResource(AsyncAPIResource):
           dongle_id: Identifier in the path
           call_id: Identifier in the path
 
-        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND.
+        Error codes (``error_message``): CALL_ERROR_ERROR_CALL_NOT_FOUND,
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``call.make``.
         """

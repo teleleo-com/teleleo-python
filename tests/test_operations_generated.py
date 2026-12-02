@@ -1,5 +1,8 @@
 # File generated from spec/openapi.yaml by scripts/generate.py. Do not edit by hand.
-"""One request per operation of the spec: method, path, auth header, required body fields and the result type."""
+"""One request per operation of the spec: method, path, auth header, required body fields and the result type.
+
+Without an API key the operations that need one raise before anything is sent; the public ones still work.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +14,7 @@ import pytest
 import respx
 
 import teleleo.types as types
-from teleleo import AsyncPage, AsyncTeleleo, SyncPage, Teleleo
+from teleleo import AsyncPage, AsyncTeleleo, SyncPage, Teleleo, TeleleoError
 
 BASE_URL = "https://api.example.test/react_api"
 
@@ -535,11 +538,35 @@ CASES: List[Any] = [
     ),
     (
         "dongles",
-        "set_number",
+        "update_wifi_isolation",
         [1055],
+        {"is_enabled": True},
+        "PUT",
+        "/dongle/1055/setting/wifi-isolation",
+        {"data": {"status": True}},
+        "status",
+        "bool",
+        ["is_enabled"],
+    ),
+    (
+        "dongles",
+        "update_usb_gateway",
+        [1056],
+        {"is_enabled": True},
+        "PUT",
+        "/dongle/1056/setting/usb-gateway",
+        {"data": {"status": True}},
+        "status",
+        "bool",
+        ["is_enabled"],
+    ),
+    (
+        "dongles",
+        "set_number",
+        [1057],
         {"number": "x"},
         "PUT",
-        "/dongle/1055/number",
+        "/dongle/1057/number",
         {"data": {"status": True}},
         "status",
         "bool",
@@ -548,10 +575,10 @@ CASES: List[Any] = [
     (
         "public_vpn",
         "enable",
-        [1056],
+        [1058],
         {},
         "POST",
-        "/dongle/1056/public-vpn/enable",
+        "/dongle/1058/public-vpn/enable",
         {"data": {"status": True}},
         "status",
         "bool",
@@ -560,10 +587,10 @@ CASES: List[Any] = [
     (
         "public_vpn",
         "disable",
-        [1057],
+        [1059],
         {},
         "POST",
-        "/dongle/1057/public-vpn/disable",
+        "/dongle/1059/public-vpn/disable",
         {"data": {"status": True}},
         "status",
         "bool",
@@ -572,10 +599,10 @@ CASES: List[Any] = [
     (
         "public_vpn",
         "refresh_password",
-        [1058],
+        [1060],
         {},
         "POST",
-        "/dongle/1058/public-vpn/refresh-password",
+        "/dongle/1060/public-vpn/refresh-password",
         {"data": {"status": True}},
         "status",
         "bool",
@@ -620,10 +647,10 @@ CASES: List[Any] = [
     (
         "socks_proxies",
         "get",
-        [1062],
+        [1064],
         {},
         "GET",
-        "/dongle-socks-proxy/1062",
+        "/dongle-socks-proxy/1064",
         {"data": {}},
         "model",
         "DongleSocksProxy",
@@ -632,10 +659,10 @@ CASES: List[Any] = [
     (
         "socks_proxies",
         "update",
-        [1063],
+        [1065],
         {"password": "x", "allowed_ips": ["x"]},
         "PUT",
-        "/dongle-socks-proxy/1063",
+        "/dongle-socks-proxy/1065",
         {"data": {}},
         "model",
         "DongleSocksProxy",
@@ -644,16 +671,16 @@ CASES: List[Any] = [
     (
         "socks_proxies",
         "delete",
-        [1064],
+        [1066],
         {},
         "DELETE",
-        "/dongle-socks-proxy/1064",
+        "/dongle-socks-proxy/1066",
         {"data": {"status": True}},
         "status",
         "bool",
         [],
     ),
-    ("files", "download", [1065], {}, "GET", "/file/1065", None, "bytes", "bytes", []),
+    ("files", "download", [1067], {}, "GET", "/file/1067", None, "bytes", "bytes", []),
     (
         "files",
         "download_tmp",
@@ -667,33 +694,33 @@ CASES: List[Any] = [
         [],
     ),
     ("sms", "list", [], {}, "GET", "/sms", {"data": {"smses": [{}], "total_count": 1}}, "page", "Sms", []),
-    ("dongles", "get", [1068], {}, "GET", "/dongle/1068", {"data": {}}, "model", "Dongle", []),
-    ("dongles", "update", [1069], {}, "PUT", "/dongle/1069", {"data": {}}, "model", "Dongle", []),
+    ("dongles", "get", [1070], {}, "GET", "/dongle/1070", {"data": {}}, "model", "Dongle", []),
+    ("dongles", "update", [1071], {}, "PUT", "/dongle/1071", {"data": {}}, "model", "Dongle", []),
     (
         "sms",
         "list_for_dongle",
-        [1070],
+        [1072],
         {},
         "GET",
-        "/dongle/1070/sms",
+        "/dongle/1072/sms",
         {"data": {"smses": [{}], "total_count": 1}},
         "page",
         "Sms",
         [],
     ),
-    ("sms", "get", [1071, 1071], {}, "GET", "/dongle/1071/sms/1071", {"data": {}}, "model", "Sms", []),
-    ("sms", "update", [1072, 1072], {}, "PUT", "/dongle/1072/sms/1072", {"data": {}}, "model", "Sms", []),
-    ("sms", "delete", [1073, 1073], {}, "DELETE", "/dongle/1073/sms/1073", {"data": None}, "none", "None", []),
-    ("calls", "create", [1074], {}, "POST", "/dongle/1074/call", {"data": {}}, "model", "Call", []),
-    ("calls", "get", [1075, 1075], {}, "GET", "/dongle/1075/call/1075", {"data": {}}, "model", "Call", []),
-    ("calls", "delete", [1076, 1076], {}, "DELETE", "/dongle/1076/call/1076", {"data": None}, "none", "None", []),
+    ("sms", "get", [1073, 1073], {}, "GET", "/dongle/1073/sms/1073", {"data": {}}, "model", "Sms", []),
+    ("sms", "update", [1074, 1074], {}, "PUT", "/dongle/1074/sms/1074", {"data": {}}, "model", "Sms", []),
+    ("sms", "delete", [1075, 1075], {}, "DELETE", "/dongle/1075/sms/1075", {"data": None}, "none", "None", []),
+    ("calls", "create", [1076], {}, "POST", "/dongle/1076/call", {"data": {}}, "model", "Call", []),
+    ("calls", "get", [1077, 1077], {}, "GET", "/dongle/1077/call/1077", {"data": {}}, "model", "Call", []),
+    ("calls", "delete", [1078, 1078], {}, "DELETE", "/dongle/1078/call/1078", {"data": None}, "none", "None", []),
     (
         "dongles",
         "get_network_info",
-        [1077],
+        [1079],
         {},
         "POST",
-        "/dongle/1077/mobile-network-info",
+        "/dongle/1079/mobile-network-info",
         {"data": {"result": {}}},
         "result",
         "DongleNetworkInfo",
@@ -702,24 +729,24 @@ CASES: List[Any] = [
     (
         "dongles",
         "get_sim_identifiers",
-        [1078],
+        [1080],
         {},
         "POST",
-        "/dongle/1078/mobile-network-ids",
+        "/dongle/1080/mobile-network-ids",
         {"data": {"result": {}}},
         "result",
         "DongleSimIdentifiers",
         [],
     ),
     ("sip_users", "list", [], {}, "GET", "/sip-user", {"data": {"pbx_sip_users": [{}]}}, "list_key", "PbxSipUser", []),
-    ("sip_users", "get", [1080], {}, "GET", "/sip-user/1080", {"data": {}}, "model", "PbxSipUser", []),
+    ("sip_users", "get", [1082], {}, "GET", "/sip-user/1082", {"data": {}}, "model", "PbxSipUser", []),
     (
         "dongles",
         "list_statistics",
-        [1081],
+        [1083],
         {},
         "GET",
-        "/dongle/1081/statistic",
+        "/dongle/1083/statistic",
         {"data": [{}]},
         "list_data",
         "DongleStatistic",
@@ -749,7 +776,11 @@ CASES: List[Any] = [
         "TmpFile",
         ["text", "voice", "language"],
     ),
+    ("plans", "get_catalog", [], {}, "GET", "/plan", {"data": {}}, "model", "PlanCatalog", []),
 ]
+
+# Operations with `security: []`: they need no API key.
+KEYLESS = {("plans", "get_catalog")}
 
 
 def _check_result(result: Any, kind: str, expect: str) -> None:
@@ -839,5 +870,69 @@ async def test_async(
     _check_result(result, kind, expect)
 
 
+@pytest.mark.parametrize(
+    "resource, method, args, kwargs, http_method, path, response, kind, expect, body_keys",
+    CASES,
+    ids=[f"{c[0]}.{c[1]}" for c in CASES],
+)
+@respx.mock
+def test_sync_without_key(
+    resource: str,
+    method: str,
+    args: List[Any],
+    kwargs: Dict[str, Any],
+    http_method: str,
+    path: str,
+    response: Optional[Dict[str, Any]],
+    kind: str,
+    expect: str,
+    body_keys: List[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = _route(http_method, path, response)
+    client = Teleleo(base_url=BASE_URL, max_retries=0)
+    if (resource, method) in KEYLESS:
+        result = getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
+        _check_result(result, kind, expect)
+    else:
+        with pytest.raises(TeleleoError, match="needs an API key"):
+            getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "resource, method, args, kwargs, http_method, path, response, kind, expect, body_keys",
+    CASES,
+    ids=[f"{c[0]}.{c[1]}" for c in CASES],
+)
+@respx.mock
+async def test_async_without_key(
+    resource: str,
+    method: str,
+    args: List[Any],
+    kwargs: Dict[str, Any],
+    http_method: str,
+    path: str,
+    response: Optional[Dict[str, Any]],
+    kind: str,
+    expect: str,
+    body_keys: List[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
+    route = _route(http_method, path, response)
+    client = AsyncTeleleo(base_url=BASE_URL, max_retries=0)
+    if (resource, method) in KEYLESS:
+        result = await getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 1 and "auth-key" not in route.calls.last.request.headers
+        _check_result(result, kind, expect)
+    else:
+        with pytest.raises(TeleleoError, match="needs an API key"):
+            await getattr(getattr(client, resource), method)(*args, **kwargs)
+        assert route.call_count == 0
+
+
 def test_every_operation_is_covered() -> None:
-    assert len(CASES) == 84
+    assert len(CASES) == 87

@@ -8,7 +8,13 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple, Type, TypeVar, Uni
 
 import httpx
 
-from ._exceptions import APIConnectionError, APIResponseValidationError, APITimeoutError, make_status_error
+from ._exceptions import (
+    APIConnectionError,
+    APIResponseValidationError,
+    APITimeoutError,
+    TeleleoError,
+    make_status_error,
+)
 from ._models import construct_type
 from ._pagination import AsyncPage, SyncPage
 from ._types import NOT_GIVEN, Body, Headers, NotGiven, Query, Timeout
@@ -33,6 +39,12 @@ _RETRY_IDEMPOTENT = frozenset({408, 502, 503, 504})
 # Nothing reached the server.
 _NOT_SENT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 
+_MISSING_KEY = (
+    "{method} {path} needs an API key, and the client has none: pass api_key to the client or set the "
+    "TELELEO_API_KEY environment variable. Create an organization API key in the Teleleo cabinet, in the team "
+    "settings of the organization (API keys)."
+)
+
 _T = TypeVar("_T")
 
 
@@ -48,7 +60,8 @@ def _clean_query(query: Optional[Mapping[str, object]]) -> Dict[str, Any]:
 
 
 class _BaseClient:
-    api_key: str
+    api_key: Optional[str]
+    """The key sent in the ``auth-key`` header; ``None`` when the client has none."""
     base_url: str
     timeout: Timeout
     max_retries: int
@@ -56,7 +69,7 @@ class _BaseClient:
     def __init__(
         self,
         *,
-        api_key: str,
+        api_key: Optional[str],
         base_url: Union[str, httpx.URL],
         timeout: Timeout,
         max_retries: int,
@@ -70,12 +83,11 @@ class _BaseClient:
 
     @property
     def default_headers(self) -> Dict[str, str]:
-        return {
-            "Accept": "application/json",
-            "User-Agent": f"teleleo-python/{__version__}",
-            "auth-key": self.api_key,
-            **self._custom_headers,
-        }
+        headers = {"Accept": "application/json", "User-Agent": f"teleleo-python/{__version__}"}
+        if self.api_key:
+            headers["auth-key"] = self.api_key
+        headers.update(self._custom_headers)
+        return headers
 
     def _prepare(
         self,
@@ -95,6 +107,12 @@ class _BaseClient:
         if extra_headers:
             headers.update(extra_headers)
         return headers
+
+    @staticmethod
+    def _check_key(method: str, path: str, headers: Mapping[str, str]) -> None:
+        # Every operation but the public ones needs a key; refuse before anything is sent.
+        if not any(name.lower() == "auth-key" and value for name, value in headers.items()):
+            raise TeleleoError(_MISSING_KEY.format(method=method, path=path))
 
     def _timeout(self, timeout: Union[Timeout, NotGiven]) -> Timeout:
         return self.timeout if isinstance(timeout, NotGiven) else timeout
@@ -157,7 +175,7 @@ class SyncAPIClient(_BaseClient):
     def __init__(
         self,
         *,
-        api_key: str,
+        api_key: Optional[str],
         base_url: Union[str, httpx.URL],
         timeout: Timeout,
         max_retries: int,
@@ -191,9 +209,12 @@ class SyncAPIClient(_BaseClient):
         extra_body: Optional[Body] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
         accept: Optional[str] = None,
+        requires_key: bool = True,
     ) -> httpx.Response:
         params, json_body = self._prepare(query, body, extra_query, extra_body)
         headers = self._headers(extra_headers, accept)
+        if requires_key:
+            self._check_key(method, path, headers)
         attempt = 0
         while True:
             request = self._http.build_request(
@@ -241,6 +262,7 @@ class SyncAPIClient(_BaseClient):
         extra_query: Optional[Query] = None,
         extra_body: Optional[Body] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+        requires_key: bool = True,
     ) -> Any:
         response = self._send(
             method,
@@ -251,6 +273,7 @@ class SyncAPIClient(_BaseClient):
             extra_query=extra_query,
             extra_body=extra_body,
             timeout=timeout,
+            requires_key=requires_key,
         )
         return self._decode_data(response)
 
@@ -262,9 +285,16 @@ class SyncAPIClient(_BaseClient):
         extra_headers: Optional[Headers] = None,
         extra_query: Optional[Query] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+        requires_key: bool = True,
     ) -> bytes:
         response = self._send(
-            method, path, extra_headers=extra_headers, extra_query=extra_query, timeout=timeout, accept="*/*"
+            method,
+            path,
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            timeout=timeout,
+            accept="*/*",
+            requires_key=requires_key,
         )
         return response.content
 
@@ -278,10 +308,17 @@ class SyncAPIClient(_BaseClient):
         extra_headers: Optional[Headers] = None,
         extra_query: Optional[Query] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+        requires_key: bool = True,
     ) -> SyncPage[_T]:
         clean = _clean_query(query)
         data = self._request(
-            "GET", path, query=clean, extra_headers=extra_headers, extra_query=extra_query, timeout=timeout
+            "GET",
+            path,
+            query=clean,
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            timeout=timeout,
+            requires_key=requires_key,
         )
         items, total = self._page_items(data, item_key, item_type)
 
@@ -294,6 +331,7 @@ class SyncAPIClient(_BaseClient):
                 extra_headers=extra_headers,
                 extra_query=extra_query,
                 timeout=timeout,
+                requires_key=requires_key,
             )
 
         return SyncPage(items=items, total_count=total, query=clean, fetch=fetch)
@@ -305,7 +343,7 @@ class AsyncAPIClient(_BaseClient):
     def __init__(
         self,
         *,
-        api_key: str,
+        api_key: Optional[str],
         base_url: Union[str, httpx.URL],
         timeout: Timeout,
         max_retries: int,
@@ -339,9 +377,12 @@ class AsyncAPIClient(_BaseClient):
         extra_body: Optional[Body] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
         accept: Optional[str] = None,
+        requires_key: bool = True,
     ) -> httpx.Response:
         params, json_body = self._prepare(query, body, extra_query, extra_body)
         headers = self._headers(extra_headers, accept)
+        if requires_key:
+            self._check_key(method, path, headers)
         attempt = 0
         while True:
             request = self._http.build_request(
@@ -389,6 +430,7 @@ class AsyncAPIClient(_BaseClient):
         extra_query: Optional[Query] = None,
         extra_body: Optional[Body] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+        requires_key: bool = True,
     ) -> Any:
         response = await self._send(
             method,
@@ -399,6 +441,7 @@ class AsyncAPIClient(_BaseClient):
             extra_query=extra_query,
             extra_body=extra_body,
             timeout=timeout,
+            requires_key=requires_key,
         )
         return self._decode_data(response)
 
@@ -410,9 +453,16 @@ class AsyncAPIClient(_BaseClient):
         extra_headers: Optional[Headers] = None,
         extra_query: Optional[Query] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+        requires_key: bool = True,
     ) -> bytes:
         response = await self._send(
-            method, path, extra_headers=extra_headers, extra_query=extra_query, timeout=timeout, accept="*/*"
+            method,
+            path,
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            timeout=timeout,
+            accept="*/*",
+            requires_key=requires_key,
         )
         return response.content
 
@@ -426,10 +476,17 @@ class AsyncAPIClient(_BaseClient):
         extra_headers: Optional[Headers] = None,
         extra_query: Optional[Query] = None,
         timeout: Union[Timeout, NotGiven] = NOT_GIVEN,
+        requires_key: bool = True,
     ) -> AsyncPage[_T]:
         clean = _clean_query(query)
         data = await self._request(
-            "GET", path, query=clean, extra_headers=extra_headers, extra_query=extra_query, timeout=timeout
+            "GET",
+            path,
+            query=clean,
+            extra_headers=extra_headers,
+            extra_query=extra_query,
+            timeout=timeout,
+            requires_key=requires_key,
         )
         items, total = self._page_items(data, item_key, item_type)
 
@@ -442,6 +499,7 @@ class AsyncAPIClient(_BaseClient):
                 extra_headers=extra_headers,
                 extra_query=extra_query,
                 timeout=timeout,
+                requires_key=requires_key,
             )
 
         return AsyncPage(items=items, total_count=total, query=clean, fetch=fetch)
