@@ -14,7 +14,6 @@ from teleleo.types import (
     DongleOnlineErrorCode,
     DongleWifiClientList,
     Mailing,
-    PlanCatalog,
     Pricing,
     Sms,
     SmsStatus,
@@ -154,65 +153,6 @@ def test_lifetime_modem_and_settings() -> None:
     assert dongle.dongle_setting is not None and dongle.dongle_setting.is_usb_gateway_enabled is True
     assert dongle.dongle_setting.is_wifi_isolation_enabled is None  # absent in the answer
     assert dongle.public_vpn_server is not None and dongle.public_vpn_server.address == "gw.teleleo.com"
-
-
-def test_plan_catalog() -> None:
-    # The answer of GET /plan since API 1.4.1.
-    catalog = PlanCatalog.construct_from(
-        {
-            "subscriptions": [
-                {
-                    "plan": "yearly",
-                    "name": "Yearly",
-                    "period_type": "year",
-                    "period": 1,
-                    "price": "100.00",
-                    "prices": [{"currency": "GBP", "value": 100}, {"currency": "EUR", "value": 119.99}],
-                    "features": ["Forwarding of SMS and calls"],
-                }
-            ],
-            "products": [
-                {
-                    "handle": "teleleo-modem-12-months",
-                    "title": "Teleleo Modem + 12 months",
-                    "price": None,
-                    "prices": [],
-                    "subscription_months": 12,
-                    "features": ["4G USB modem for your own SIM card"],
-                    "url": "https://teleleo.com/products/teleleo-modem-12-months",
-                    "is_available": False,
-                }
-            ],
-            "trial": {"period_type": "day", "period": 30},
-            "updated_at": "2026-11-30 21:00:00.25",
-        }
-    )
-    subscription, product = catalog.subscriptions[0], catalog.products[0]
-    assert subscription.plan == "yearly" and subscription.period_type == "year" and subscription.period == 1
-    assert subscription.price == "100.00" and isinstance(subscription.price, str)  # no float rounding
-    assert [(p.currency, p.value) for p in subscription.prices] == [("GBP", 100.0), ("EUR", 119.99)]
-    assert all(isinstance(p.value, float) for p in subscription.prices)
-    assert product.price is None and product.prices == []
-    assert product.subscription_months == 12 and product.is_available is False
-    assert catalog.trial.period_type == "day" and catalog.trial.period == 30
-    assert catalog.currency is None  # removed from the API in 1.4.1, kept on the model
-    assert "currency" not in catalog.to_dict()
-    assert catalog.updated_at == dt.datetime(2026, 11, 30, 21, 0, 0, 250000, tzinfo=UTC)
-    assert catalog.to_dict()["subscriptions"][0]["prices"][1] == {"currency": "EUR", "value": 119.99}
-
-
-def test_plan_catalog_of_api_1_3_0() -> None:
-    # An answer of API 1.3.0 still reads: the currency of the answer and prices as strings.
-    catalog = PlanCatalog.construct_from(
-        {
-            "currency": "EUR",
-            "subscriptions": [{"plan": "monthly", "price": "12.00"}],
-            "products": [],
-            "updated_at": "2026-11-30 21:00:00",
-        }
-    )
-    assert catalog.currency == "EUR" and catalog.subscriptions[0].price == "12.00"
-    assert catalog.subscriptions[0].prices is None and catalog.trial is None
 
 
 def test_pricing() -> None:

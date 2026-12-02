@@ -38,7 +38,7 @@ print(sms.sms_id, sms.sms_status_id)
 
 ### API keys
 
-The library sends the key in the `auth-key` header. Every method needs it except `pricing.get()` and the deprecated `plans.get_catalog()` (see [Prices](#prices)): a client created without a key can call those, and any other method raises `TeleleoError` before it sends anything. Use an organization API key (`tlk_...`): it is created in the cabinet with a role and acts in its own organization only, with the rights of that role.
+The library sends the key in the `auth-key` header. Every method needs it except `pricing.get()` (see [Prices](#prices)): a client created without a key can call that one, and any other method raises `TeleleoError` before it sends anything. Use an organization API key (`tlk_...`): it is created in the cabinet with a role and acts in its own organization only, with the rights of that role.
 
 | Role | What the key may do |
 |---|---|
@@ -142,13 +142,7 @@ for feature in pricing.features:
 
 The API caches the answer for 5 minutes; when the prices cannot be read, the last good ones are served for up to 24 hours. With nothing to serve the API answers 503 `PRICING_UNAVAILABLE` with `Retry-After`; the library waits and repeats the request, then raises `InternalServerError`. Another `site` or `lang` raises `BadRequestError` with `PRICING_SITE_NOT_SUPPORTED` or `PRICING_LANGUAGE_NOT_SUPPORTED`. A key the client has is sent with the request and must be valid, otherwise `AuthenticationError`. `Teleleo(api_key="")` is a client without a key even when `TELELEO_API_KEY` is set, and its copies from `with_options()` stay without one.
 
-#### Plans (deprecated)
-
-`plans.get_catalog()` (`GET /plan`) still works, but it is deprecated: every call emits `DeprecationWarning`, and the API removes `GET /plan` in v2, not before 2027-03-10. Move to `pricing.get()`: it lists the same subscriptions and products with the same prices, and `plan` and `handle` of the catalog are `id` there. Since Teleleo API 1.4.1 the catalog has changed:
-
-- `catalog.currency` is no longer sent and is always `None`. The `currency` argument (GBP by default) picks only the currency of `price`.
-- `price` is `None` when the item has no price in that currency. `prices` lists the price in every currency as `PlanPrice` (`currency`, `value`), with `value` a `float` such as `10.0`.
-- `catalog.trial` is the free trial of a new modem; `plan` and `handle` are keys that never change, and `handle` no longer follows the address of the store page (`url` does).
+`plans.get_catalog()` of version 0.3.0 is gone: Teleleo API 1.6.0 removed `GET /plan`, and with 0.3.0 the method now raises `NotFoundError`. `pricing.get()` lists the same subscriptions and products: `id` is the former `plan` of a subscription and `handle` of a product, and every currency comes in one answer.
 
 ### Call transcripts
 
@@ -204,7 +198,7 @@ except teleleo.APIConnectionError:
 
 API v1 answers 400, not 404, for a missing object; the library raises `NotFoundError` for both, so your code keeps working when the API moves to 404.
 
-The API works only for modems with an active subscription; a trial counts as one. Without one a method raises `BadRequestError` with `error_message` `BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE`: when a modem the request names has no subscription (its `dongle_id`, or the modem of the call, mailing, redirection or other object the request names), and on every method, contacts and files included, when no modem of the organization has one. Lists leave out the objects of modems without a subscription. `dongles.list()` and `dongles.get()` always answer, so you can see which modems are paid (`is_tariff_package_active`, `is_trial`, `is_lifetime`), and `pricing.get()` and `plans.get_catalog()` are not affected. Paying for the modem in the cabinet opens the API again at once.
+The API works only for modems with an active subscription; a trial counts as one. Without one a method raises `BadRequestError` with `error_message` `BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE`: when a modem the request names has no subscription (its `dongle_id`, or the modem of the call, mailing, redirection or other object the request names), and on every method, contacts and files included, when no modem of the organization has one. Lists leave out the objects of modems without a subscription. `dongles.list()` and `dongles.get()` always answer, so you can see which modems are paid (`is_tariff_package_active`, `is_trial`, `is_lifetime`), and `pricing.get()` is not affected. Paying for the modem in the cabinet opens the API again at once.
 
 ```python
 try:
@@ -264,7 +258,7 @@ asyncio.run(main())
 
 | Argument | Environment variable | Default |
 |---|---|---|
-| `api_key` | `TELELEO_API_KEY` | none; every method except `pricing.get()` and `plans.get_catalog()` needs it |
+| `api_key` | `TELELEO_API_KEY` | none; every method except `pricing.get()` needs it |
 | `base_url` | `TELELEO_BASE_URL` | `https://app.teleleo.com/react_api` |
 | `timeout` | | 60 seconds |
 | `max_retries` | | 2 |

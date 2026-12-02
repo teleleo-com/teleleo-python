@@ -11,7 +11,7 @@ import respx
 
 import teleleo
 from teleleo import AsyncTeleleo, Teleleo
-from teleleo.types import PlanCatalog, Pricing, SmsType
+from teleleo.types import Pricing, SmsType
 
 BASE_URL = "https://api.example.test/react_api"
 
@@ -48,7 +48,7 @@ def test_api_key_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_missing_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("TELELEO_API_KEY", raising=False)
     route = respx.get(f"{BASE_URL}/dongle").mock(return_value=httpx.Response(200, json={"data": {"dongles": []}}))
-    client = Teleleo(base_url=BASE_URL)  # allowed: pricing.get() and plans.get_catalog() need no key
+    client = Teleleo(base_url=BASE_URL)  # allowed: pricing.get() needs no key
     assert client.api_key is None
     with pytest.raises(teleleo.TeleleoError, match="GET /dongle needs an API key.*TELELEO_API_KEY"):
         client.dongles.list()
@@ -215,13 +215,6 @@ def _error(status: int, body: Any) -> httpx.Response:
         ),
         (429, {"error_message": "RATE_LIMIT_EXCEEDED"}, teleleo.RateLimitError, "RATE_LIMIT_EXCEEDED", []),
         (500, "<html>oops</html>", teleleo.InternalServerError, None, []),
-        (
-            503,
-            {"is_successful": False, "code": 503, "error_message": "PLAN_CATALOG_UNAVAILABLE"},
-            teleleo.InternalServerError,
-            "PLAN_CATALOG_UNAVAILABLE",
-            [],
-        ),
         (
             503,
             {"is_successful": False, "code": 503, "error_message": "PRICING_UNAVAILABLE"},
@@ -514,136 +507,33 @@ async def test_async_copy_of_keyless_client_stays_keyless(monkeypatch: pytest.Mo
     assert client.with_options(api_key="later-key").api_key == "later-key"
 
 
-# --------------------------------------------------------------------------------------------- plans (deprecated)
+# --------------------------------------------------------------------------------------------- deprecated methods
 
-# The answer of GET /plan since API 1.4.1 for currency=EUR: no currency of the answer, prices of every currency,
-# price null where the item has no EUR price, the trial of a new modem.
-PLAN_CATALOG = {
-    "subscriptions": [
-        {
-            "plan": "monthly",
-            "name": "Monthly",
-            "period_type": "month",
-            "period": 1,
-            "price": "12.00",
-            "prices": [{"currency": "GBP", "value": 10}, {"currency": "EUR", "value": 12}],
-            "features": ["SMS and calls of your SIM from the web and the app"],
-        }
-    ],
-    "products": [
-        {
-            "handle": "teleleo-modem",
-            "title": "Teleleo Modem",
-            "price": None,
-            "prices": [{"currency": "GBP", "value": 35}],
-            "subscription_months": None,
-            "features": [],
-            "url": "https://teleleo.com/products/teleleo-modem",
-            "is_available": True,
-        }
-    ],
-    "trial": {"period_type": "day", "period": 30},
-    "updated_at": "2026-11-30 21:00:00",
-}
-
-
-def _deprecated() -> Any:
-    return pytest.warns(DeprecationWarning, match=r"^plans\.get_catalog\(\) is deprecated\. Use pricing\.get\(\)")
+_MAILINGS_CREATE_IS_DEPRECATED = (
+    r"^mailings\.create\(\) is deprecated\. Use mailings\.create_sms\(\) or mailings\.create_call\(\)\.$"
+)
 
 
 @respx.mock
-def test_plans_is_deprecated(client: Teleleo) -> None:
-    respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
-    with _deprecated() as record:
-        client.plans.get_catalog()
+def test_deprecated_method_warns_at_the_caller(client: Teleleo) -> None:
+    route = respx.post(f"{BASE_URL}/mailing").mock(
+        return_value=httpx.Response(200, json={"data": {"mailing_id": 7, "name": "Promo"}})
+    )
+    with pytest.warns(DeprecationWarning, match=_MAILINGS_CREATE_IS_DEPRECATED) as record:
+        mailing = client.mailings.create(name="Promo", mailing_type_id=1, mailing_entity_type_id=1, dongle_id=1)
     assert len(record) == 1
     assert record[0].filename == __file__  # the warning points at the caller
-    assert "GET /plan is removed in Teleleo API v2, not before 2027-03-10" in str(record[0].message)
+    assert mailing.mailing_id == 7 and route.call_count == 1  # the request still goes out
 
 
 @respx.mock
-def test_plans_without_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
-    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
-    with _deprecated():
-        catalog = Teleleo(base_url=BASE_URL).plans.get_catalog(currency="EUR")
-    request = route.calls.last.request
-    assert "auth-key" not in request.headers
-    assert request.url.params["currency"] == "EUR"
-    assert isinstance(catalog, PlanCatalog)
-    assert catalog.currency is None  # removed from the API in 1.4.1; reading it does not raise
-    subscription, product = catalog.subscriptions[0], catalog.products[0]
-    assert subscription.price == "12.00"  # the deprecated price stays a decimal string
-    assert [(p.currency, p.value) for p in subscription.prices] == [("GBP", 10.0), ("EUR", 12.0)]
-    assert product.price is None  # no EUR price for this product
-    assert product.prices[0].currency == "GBP" and product.prices[0].value == 35.0
-    assert product.handle == "teleleo-modem" and product.subscription_months is None
-    assert (catalog.trial.period_type, catalog.trial.period) == ("day", 30)
-    assert catalog.updated_at == dt.datetime(2026, 11, 30, 21, tzinfo=dt.timezone.utc)
-
-
-@respx.mock
-def test_plans_default_currency_and_key(client: Teleleo) -> None:
-    route = respx.get(f"{BASE_URL}/plan").mock(return_value=httpx.Response(200, json={"data": PLAN_CATALOG}))
-    with _deprecated():
-        client.plans.get_catalog()
-    request = route.calls.last.request
-    assert "currency" not in request.url.params  # the API defaults to GBP
-    assert request.headers["auth-key"] == "test-key"  # a key the client has is still sent
-
-
-@respx.mock
-def test_plans_invalid_key(client: Teleleo) -> None:
-    respx.get(f"{BASE_URL}/plan").mock(
-        return_value=httpx.Response(401, json={"is_successful": False, "error_message": "UNAUTHORIZED_EXCEPTION"})
-    )
-    with _deprecated(), pytest.raises(teleleo.AuthenticationError):
-        client.plans.get_catalog()
-
-
-@respx.mock
-def test_plans_currency_not_supported(client: Teleleo) -> None:
-    route = respx.get(f"{BASE_URL}/plan").mock(
-        return_value=httpx.Response(
-            400, json={"is_successful": False, "code": 400, "error_message": "PLAN_CURRENCY_NOT_SUPPORTED"}
-        )
-    )
-    with _deprecated(), pytest.raises(teleleo.BadRequestError) as info:
-        client.plans.get_catalog(currency="USD")  # type: ignore[arg-type]
-    assert info.value.error_message == "PLAN_CURRENCY_NOT_SUPPORTED"
-    assert route.calls.last.request.url.params["currency"] == "USD"
-    assert route.call_count == 1  # a 400 is not repeated
-
-
-def _plans_unavailable() -> httpx.Response:
-    return httpx.Response(
-        503,
-        headers={"retry-after": "30"},
-        json={"is_successful": False, "code": 503, "error_message": "PLAN_CATALOG_UNAVAILABLE"},
-    )
-
-
-@respx.mock
-def test_plans_unavailable_waits_for_retry_after(client: Teleleo, no_sleep: List[float]) -> None:
-    route = respx.get(f"{BASE_URL}/plan").mock(
-        side_effect=[_plans_unavailable(), httpx.Response(200, json={"data": PLAN_CATALOG})]
-    )
-    with _deprecated():
-        assert client.plans.get_catalog().trial.period == 30
-    assert route.call_count == 2
-    assert no_sleep == [30.0]
-
-
-@respx.mock
-def test_plans_unavailable_raises_when_retries_are_spent(client: Teleleo, no_sleep: List[float]) -> None:
-    route = respx.get(f"{BASE_URL}/plan").mock(side_effect=lambda request: _plans_unavailable())
-    with _deprecated(), pytest.raises(teleleo.InternalServerError) as info:
-        client.plans.get_catalog()
-    assert route.call_count == 3
-    assert no_sleep == [30.0, 30.0]
-    assert info.value.status_code == 503
-    assert info.value.error_message == "PLAN_CATALOG_UNAVAILABLE"
-    assert info.value.response.headers["retry-after"] == "30"
+async def test_async_deprecated_method_warns_at_the_caller() -> None:
+    respx.post(f"{BASE_URL}/mailing").mock(return_value=httpx.Response(200, json={"data": {"mailing_id": 7}}))
+    async with AsyncTeleleo(api_key="k", base_url=BASE_URL) as client:
+        with pytest.warns(DeprecationWarning, match=_MAILINGS_CREATE_IS_DEPRECATED) as record:
+            await client.mailings.create(name="Promo", mailing_type_id=1, mailing_entity_type_id=1, dongle_id=1)
+    assert len(record) == 1
+    assert record[0].filename == __file__  # the warning of a coroutine points at the caller too
 
 
 # --------------------------------------------------------------------------------------------- async
@@ -676,23 +566,6 @@ async def test_async_rate_limit_waits_for_retry_after(no_sleep: List[float]) -> 
         assert (await client.dongles.get(1)).dongle_id == 1
     assert route.call_count == 2
     assert no_sleep == [5.0]
-
-
-@respx.mock
-async def test_async_plans_without_key(monkeypatch: pytest.MonkeyPatch, no_sleep: List[float]) -> None:
-    monkeypatch.delenv("TELELEO_API_KEY", raising=False)
-    route = respx.get(f"{BASE_URL}/plan").mock(
-        side_effect=[_plans_unavailable(), httpx.Response(200, json={"data": PLAN_CATALOG})]
-    )
-    async with AsyncTeleleo(base_url=BASE_URL) as client:
-        with _deprecated() as record:
-            catalog = await client.plans.get_catalog(currency="EUR")
-        assert record[0].filename == __file__  # the warning of a coroutine points at the caller too
-        with pytest.raises(teleleo.TeleleoError, match="needs an API key"):
-            await client.dongles.get(1)
-    assert catalog.products[0].handle == "teleleo-modem"
-    assert route.call_count == 2 and no_sleep == [30.0]
-    assert all("auth-key" not in call.request.headers for call in route.calls)
 
 
 @respx.mock

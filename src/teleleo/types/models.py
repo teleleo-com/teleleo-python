@@ -61,11 +61,6 @@ __all__ = [
     "MailingPhone",
     "PbxSipConnection",
     "PbxSipUser",
-    "PlanCatalog",
-    "PlanPrice",
-    "PlanProduct",
-    "PlanSubscription",
-    "PlanTrial",
     "Pricing",
     "PricingFeature",
     "PricingPrepaid",
@@ -964,159 +959,20 @@ class PbxSipUser(BaseModel):
     pbx_sip_connections: List[PbxSipConnection]
 
 
-class PlanCatalog(BaseModel):
-    """
-    The prices of Teleleo in every currency, what each plan or product includes and the trial of a new modem
-    (see GET /plan).
-    """
-
-    subscriptions: List[PlanSubscription]
-    """
-    The subscriptions of the cabinet, one per plan, in the order Teleleo shows them; monthly before yearly
-    unless that order says otherwise.
-    """
-
-    products: List[PlanProduct]
-    """
-    The products of the store, one per handle, the modem alone first (subscription_months null), then by
-    subscription_months ascending, then by title. Only the products of the handles listed in PlanProduct are
-    answered; another product of the store is not.
-    """
-
-    trial: PlanTrial
-
-    updated_at: datetime.datetime
-    """
-    When the prices of this answer were read, the oldest read among the currencies in prices; up to 24 hours
-    old when they could not be read since (see GET /plan). UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`.
-    """
-
-    currency: Optional[str] = None
-    """
-    Removed from the API in 1.4.1, always None now. The currency of price is the currency argument of
-    plans.get_catalog() (GBP by default); every entry of prices names its own currency.
-    """
-
-
-class PlanPrice(BaseModel):
-    """A price in one currency."""
-
-    currency: str
-    """The currency of value."""
-
-    value: float
-    """
-    The amount in units of the currency, a number with at most two digits after the point: 10 for 10.00, 9.99
-    for 9.99.
-    """
-
-
-class PlanProduct(BaseModel):
-    """A product of the Teleleo store."""
-
-    handle: str
-    """
-    The key of the product, which never changes: look the product up by it. One of teleleo-modem (the modem
-    alone), teleleo-modem-1-month, teleleo-modem-6-months, teleleo-modem-12-months (the modem with 1, 6 or 12
-    months of subscription) and teleleo-modem-lifetime (the modem with a lifetime subscription); a new product
-    gets a new key. It is not read from the store: when the store moves the page of the product, url changes
-    and handle does not.
-    """
-
-    title: str
-    """The name of the product in the store."""
-
-    price: Optional[str]
-    """
-    Deprecated since 1.4.0: use prices. The lowest price of the product in the currency of the currency
-    parameter (GBP by default), a decimal with two digits after the point; the same amount as the entry of
-    prices in that currency. Null when the product has no price in that currency: its market does not sell it,
-    or the prices of that currency cannot be read now (see GET /plan).
-    """
-
-    prices: List[PlanPrice]
-    """
-    The lowest price of the product in every currency whose market sells it, one entry per currency, GBP
-    first, then EUR. A currency whose market does not sell the product, or whose prices cannot be read now
-    (see GET /plan), is left out, never null.
-    """
-
-    subscription_months: Optional[int]
-    """The months of subscription that come with the modem; null for the modem alone."""
-
-    features: List[str]
-    """
-    What the product includes, one line each, in the order to show them; empty when the store does not
-    describe it.
-    """
-
-    url: str
-    """The page of the product in the store. It follows the store, so it may change; handle does not."""
-
-    is_available: bool
-    """Whether the store sells the product now."""
-
-
-class PlanSubscription(BaseModel):
-    """A subscription of the cabinet; a subscription is paid per modem."""
-
-    plan: str
-    """The plan: the key of the subscription, which never changes."""
-
-    name: str
-    """The name of the plan to show."""
-
-    period_type: str
-    """The unit of the billing period."""
-
-    period: int
-    """The length of the billing period, in period_type."""
-
-    price: Optional[str]
-    """
-    Deprecated since 1.4.0: use prices. The price of one billing period in the currency of the currency
-    parameter (GBP by default), a decimal with two digits after the point; the same amount as the entry of
-    prices in that currency. Null when the plan has no price in that currency: it is not sold in it, or the
-    prices of that currency cannot be read now (see GET /plan).
-    """
-
-    prices: List[PlanPrice]
-    """
-    The price of one billing period in every currency the plan is sold in, one entry per currency, GBP first,
-    then EUR. A currency the plan is not sold in, or whose prices cannot be read now (see GET /plan), is left
-    out, never null.
-    """
-
-    features: List[str]
-    """
-    What the plan includes, one line each, in the order to show them; empty when Teleleo has not described the
-    plan.
-    """
-
-
-class PlanTrial(BaseModel):
-    """
-    The free trial every new modem gets: it is counted from the first activation of the modem, and a
-    subscription, or the months of subscription that come with a product, start after it.
-    """
-
-    period_type: str
-    """The unit of period."""
-
-    period: int
-    """The length of the trial, in period_type."""
-
-
 class Pricing(BaseModel):
     """The prices and texts of a Teleleo site (see GET /pricing)."""
 
     subscriptions: List[PricingSubscription]
-    """The subscriptions of the cabinet, one per id, in the order of GET /plan."""
+    """
+    The subscriptions of the cabinet, one per id, in the order Teleleo shows them; monthly before yearly
+    unless that order says otherwise.
+    """
 
     products: List[PricingProduct]
     """
-    The products of the store, one per id, in the order of GET /plan; a product of the store without one of
-    the ids is not listed.
+    The products of the store, one per id: the ones without months of subscription (prepaid null or lifetime)
+    first, then by the months of prepaid ascending, then by the name in English. A product of the store
+    without one of the ids is not listed.
     """
 
     features: List[PricingFeature]
@@ -1165,10 +1021,10 @@ class PricingProduct(BaseModel):
 
     id: str
     """
-    The key of the product, which never changes: look the product up by it (handle of GET /plan). One of
-    teleleo-modem (the modem alone), teleleo-modem-lifetime (the modem with a lifetime subscription),
-    teleleo-modem-1-month, teleleo-modem-6-months and teleleo-modem-12-months (the modem with 1, 6 or 12
-    months of subscription); a new product gets a new key.
+    The key of the product, which never changes: look the product up by it. One of teleleo-modem (the modem
+    alone), teleleo-modem-lifetime (the modem with a lifetime subscription), teleleo-modem-1-month,
+    teleleo-modem-6-months and teleleo-modem-12-months (the modem with 1, 6 or 12 months of subscription); a
+    new product gets a new key.
     """
 
     name: str
@@ -1199,7 +1055,7 @@ class PricingSubscription(BaseModel):
     """A subscription of the cabinet; a subscription is paid per modem."""
 
     id: str
-    """The plan: the key of the subscription, which never changes (plan of GET /plan)."""
+    """The plan: the key of the subscription, which never changes."""
 
     name: str
     """The name of the plan in lang, in English without a translation."""
@@ -1515,11 +1371,6 @@ for _model in (
     MailingPhone,
     PbxSipConnection,
     PbxSipUser,
-    PlanCatalog,
-    PlanPrice,
-    PlanProduct,
-    PlanSubscription,
-    PlanTrial,
     Pricing,
     PricingFeature,
     PricingPrepaid,
