@@ -42,6 +42,7 @@ RESOURCES: Dict[str, Tuple[str, str]] = {
     "sip_users": ("SipUsers", "Sip"),
     "files": ("Files", "File"),
     "pricing": ("Pricing", "Pricing"),
+    "webhooks": ("Webhooks", "Webhook"),
 }
 
 # operationId -> (client attribute, method name). Every operation of the spec must be listed.
@@ -133,7 +134,16 @@ OPERATIONS: Dict[str, Tuple[str, str]] = {
     "uploadTmpFile": ("files", "upload_tmp"),
     "generateSpeech": ("files", "generate_speech"),
     "getPricing": ("pricing", "get"),
+    "getOrganizationWebhook": ("webhooks", "get"),
+    "setOrganizationWebhook": ("webhooks", "set"),
+    "deleteOrganizationWebhook": ("webhooks", "delete"),
+    "getOrganizationSigningSecret": ("webhooks", "get_signing_secret"),
+    "rotateOrganizationSigningSecret": ("webhooks", "rotate_signing_secret"),
+    "deleteOrganizationSigningSecret": ("webhooks", "delete_signing_secret"),
 }
+
+# Schemas no operation answers with, generated as models all the same: the bodies Teleleo sends to the client.
+EXTRA_MODELS: List[str] = ["DongleNetworkWebhookEvent"]
 
 # Deprecated operation -> the operations to use instead, named in its DeprecationWarning and docstring.
 REPLACED_BY: Dict[str, List[str]] = {
@@ -243,10 +253,12 @@ def normalize_enum_description(text: str) -> str:
 
 def parse_enum_members(component: str, schema: Dict[str, Any]) -> List[Tuple[str, int, str]]:
     description = schema.get("description") or ""
-    parts = re.split(r"(?:^|[,;]\s*)(\d+):\s*", description)
+    # "1: A, 2: B", also after a lead-in sentence ("Why ...: 1: A, 2: B"); a closing "Null ..." sentence is not a label.
+    parts = re.split(r"(?:^|[,;:]\s*)(\d+):\s*", description)
     labels: Dict[int, str] = {}
     for i in range(1, len(parts) - 1, 2):
-        labels[int(parts[i])] = parts[i + 1].strip().rstrip(".,;")
+        label = re.sub(r"\.\s+Null\b.*$", "", parts[i + 1].strip())
+        labels[int(parts[i])] = label.rstrip(".,;")
     members: List[Tuple[str, int, str]] = []
     used: set[str] = set()
     overrides = ENUM_MEMBER_OVERRIDES.get(component, {})
@@ -614,6 +626,10 @@ for path, path_item in spec["paths"].items():
 missing = set(OPERATIONS) - {o.op_id for o in OPS}
 if missing:
     sys.exit(f"OPERATIONS lists unknown operationIds: {sorted(missing)}")
+for extra in EXTRA_MODELS:
+    if extra not in SCHEMAS:
+        sys.exit(f"EXTRA_MODELS names an unknown schema: {extra}")
+    ensure_model(extra, SCHEMAS[extra])
 for op_id, replacements in REPLACED_BY.items():
     if op_id not in OPERATIONS or any(r not in OPERATIONS for r in replacements):
         sys.exit(f"REPLACED_BY names an unknown operationId: {op_id} -> {replacements}")

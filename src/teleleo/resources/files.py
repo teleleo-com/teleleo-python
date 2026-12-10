@@ -33,7 +33,7 @@ class FilesResource(SyncAPIResource):
         file_id comes from those objects (file_id, call_scenario_file_id).
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        FILE_CONTENT_NOT_FOUND, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """
@@ -180,7 +180,7 @@ class AsyncFilesResource(AsyncAPIResource):
         file_id comes from those objects (file_id, call_scenario_file_id).
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, FILE_NOT_FOUND_EXCEPTION,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        FILE_CONTENT_NOT_FOUND, BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
 
         Capability the role of an organization API key needs: ``device.view``.
         """

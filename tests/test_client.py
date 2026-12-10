@@ -479,6 +479,67 @@ def test_pricing_unavailable_raises_when_retries_are_spent(client: Teleleo, no_s
     assert info.value.response.headers["retry-after"] == "30"
 
 
+# --------------------------------------------------------------------------------------------- webhooks
+
+
+@respx.mock
+def test_webhook_set_get_and_delete(client: Teleleo) -> None:
+    webhook = {"is_enabled": True, "url": "https://example.com/teleleo/events", "created_at": "2026-12-02 10:00:00"}
+    put = respx.put(f"{BASE_URL}/organization/webhook").mock(return_value=httpx.Response(200, json={"data": webhook}))
+    get = respx.get(f"{BASE_URL}/organization/webhook").mock(
+        return_value=httpx.Response(200, json={"data": {"is_enabled": True, "url": None}})
+    )
+    off = {"is_enabled": False, "url": None}
+    delete = respx.delete(f"{BASE_URL}/organization/webhook").mock(return_value=httpx.Response(200, json={"data": off}))
+
+    result = client.webhooks.set(url="https://example.com/teleleo/events")
+    assert json.loads(put.calls.last.request.content) == {"url": "https://example.com/teleleo/events"}
+    assert result.is_enabled and result.url == "https://example.com/teleleo/events"
+    assert result.created_at == dt.datetime(2026, 12, 2, 10, 0, tzinfo=dt.timezone.utc)
+    assert client.webhooks.get().url is None  # a key without automation.manage
+    assert client.webhooks.delete().is_enabled is False
+    assert get.call_count == 1 and delete.call_count == 1
+
+
+@respx.mock
+def test_signing_secret_rotation_is_not_retried_on_503(client: Teleleo, no_sleep: List[float]) -> None:
+    error = {"is_successful": False, "code": 503, "error_message": "ORGANIZATION_SIGNING_SECRET_UNAVAILABLE"}
+    route = respx.post(f"{BASE_URL}/organization/signing-secret").mock(return_value=httpx.Response(503, json=error))
+    with pytest.raises(teleleo.InternalServerError) as info:
+        client.webhooks.rotate_signing_secret()
+    assert route.call_count == 1 and no_sleep == []
+    assert info.value.error_message == "ORGANIZATION_SIGNING_SECRET_UNAVAILABLE"
+
+
+@respx.mock
+def test_signing_secret(client: Teleleo) -> None:
+    secret = {
+        "is_enabled": True,
+        "secret": "whsec_3q2-7wR8b1nTzYc0uF6kL9pXvA4sDgHjKmQeWiOyErU",
+        "created_at": "2026-12-02 10:00:00",
+        "previous_secret_expires_at": "2026-12-03 10:00:00",
+    }
+    respx.post(f"{BASE_URL}/organization/signing-secret").mock(return_value=httpx.Response(200, json={"data": secret}))
+    respx.delete(f"{BASE_URL}/organization/signing-secret").mock(
+        return_value=httpx.Response(200, json={"data": {"is_enabled": False, "secret": None}})
+    )
+    rotated = client.webhooks.rotate_signing_secret()
+    assert rotated.secret == secret["secret"]
+    assert rotated.previous_secret_expires_at == dt.datetime(2026, 12, 3, 10, 0, tzinfo=dt.timezone.utc)
+    deleted = client.webhooks.delete_signing_secret()
+    assert deleted.is_enabled is False and deleted.secret is None
+
+
+@respx.mock
+def test_modem_without_sim_raises_conflict(client: Teleleo) -> None:
+    error = {"is_successful": False, "code": 409, "error_message": "DONGLE_SIM_NOT_INSERTED_EXCEPTION"}
+    route = respx.post(f"{BASE_URL}/dongle/1/outgoing-sms").mock(return_value=httpx.Response(409, json=error))
+    with pytest.raises(teleleo.ConflictError) as info:
+        client.sms.send(1, number="+447700900123", message="hi")
+    assert route.call_count == 1
+    assert info.value.error_message == "DONGLE_SIM_NOT_INSERTED_EXCEPTION"
+
+
 @respx.mock
 def test_copy_of_keyless_client_stays_keyless(monkeypatch: pytest.MonkeyPatch) -> None:
     route = respx.get(f"{BASE_URL}/pricing").mock(return_value=httpx.Response(200, json={"data": PRICING}))

@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 
 import pytest
 
 from teleleo._models import parse_datetime
 from teleleo.types import (
     Call,
+    CallFailureReason,
     CallTranscript,
     CallTranscriptStatus,
     Dongle,
     DongleListItem,
+    DongleNetworkWebhookEvent,
     DongleOnlineErrorCode,
+    DongleOnlineStatus,
     DongleWifiClientList,
     Mailing,
     Pricing,
@@ -188,3 +192,46 @@ def test_pricing() -> None:
     assert modem.prices.to_dict() == {"EUR": "42.00", "USD": "45.00"}
     assert modem.prepaid is None and modem.trial is not None and modem.trial.period == 30
     assert pricing.features == []
+
+
+def test_call_of_a_call_mailing_that_was_not_received() -> None:
+    call = Call.construct_from(
+        {"call_id": 7, "call_status_id": 5, "call_failure_reason_id": 2, "dongle_error_code": 3003}
+    )
+    assert call.call_failure_reason_id is CallFailureReason.MODEM_ERROR and call.dongle_error_code == 3003
+    other = Call.construct_from({"call_id": 8, "call_failure_reason_id": None, "dongle_error_code": None})
+    assert other.call_failure_reason_id is None and other.dongle_error_code is None
+    unknown = Call.construct_from({"call_id": 9, "call_failure_reason_id": 99})
+    assert unknown.call_failure_reason_id == 99  # a reason the library does not know yet is kept
+
+
+def test_call_mailing_counts_and_modem_without_sim() -> None:
+    mailing = Mailing.construct_from(
+        {
+            "mailing_id": 1,
+            "count_successful_calls": 9,
+            "count_unsuccessful_calls": 2,
+            "count_pending_calls": 1,
+            "dongle": {"dongle_id": 3, "is_sim_inserted": False},
+        }
+    )
+    assert (mailing.count_successful_calls, mailing.count_unsuccessful_calls, mailing.count_pending_calls) == (9, 2, 1)
+    assert mailing.dongle is not None and mailing.dongle.is_sim_inserted is False
+    sms_mailing = Mailing.construct_from({"mailing_id": 2, "count_successful_calls": None})
+    assert sms_mailing.count_successful_calls is None and sms_mailing.count_pending_calls is None
+    assert DongleListItem.construct_from({"dongle_id": 3, "is_sim_inserted": None}).is_sim_inserted is None
+    assert Dongle.construct_from({"dongle_id": 3, "is_sim_inserted": True}).is_sim_inserted is True
+
+
+def test_dongle_network_webhook_event() -> None:
+    body = (
+        '{"event_id": "0b6c8a3e-7d1f-4c2a-9e55-2f0d7c1b9a10", "event": "dongle.offline", '
+        '"occurred_at": "2026-12-02 10:00:00", "dongle": {"dongle_id": 1, "name": "Office", "number": null}, '
+        '"dongle_online_status": 1, "offline_since": "2026-12-02 09:58:00"}'
+    )
+    event = DongleNetworkWebhookEvent.construct_from(json.loads(body))
+    assert event.event_id == "0b6c8a3e-7d1f-4c2a-9e55-2f0d7c1b9a10" and event.event == "dongle.offline"
+    assert event.occurred_at == dt.datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+    assert event.dongle.dongle_id == 1 and event.dongle.name == "Office" and event.dongle.number is None
+    assert event.dongle_online_status is DongleOnlineStatus.OFFLINE
+    assert event.offline_since == "2026-12-02 09:58:00"

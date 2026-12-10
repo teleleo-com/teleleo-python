@@ -779,6 +779,56 @@ CASES: List[Any] = [
         ["text", "voice", "language"],
     ),
     ("pricing", "get", [], {}, "GET", "/pricing", {"data": {}}, "model", "Pricing", []),
+    ("webhooks", "get", [], {}, "GET", "/organization/webhook", {"data": {}}, "model", "OrganizationWebhook", []),
+    (
+        "webhooks",
+        "set",
+        [],
+        {"url": "x"},
+        "PUT",
+        "/organization/webhook",
+        {"data": {}},
+        "model",
+        "OrganizationWebhook",
+        ["url"],
+    ),
+    ("webhooks", "delete", [], {}, "DELETE", "/organization/webhook", {"data": {}}, "model", "OrganizationWebhook", []),
+    (
+        "webhooks",
+        "get_signing_secret",
+        [],
+        {},
+        "GET",
+        "/organization/signing-secret",
+        {"data": {}},
+        "model",
+        "OrganizationSigningSecret",
+        [],
+    ),
+    (
+        "webhooks",
+        "rotate_signing_secret",
+        [],
+        {},
+        "POST",
+        "/organization/signing-secret",
+        {"data": {}},
+        "model",
+        "OrganizationSigningSecret",
+        [],
+    ),
+    (
+        "webhooks",
+        "delete_signing_secret",
+        [],
+        {},
+        "DELETE",
+        "/organization/signing-secret",
+        {"data": {}},
+        "model",
+        "OrganizationSigningSecret",
+        [],
+    ),
 ]
 
 # Operations with `security: []`: they need no API key.
@@ -950,4 +1000,4 @@ async def test_async_without_key(
 
 
 def test_every_operation_is_covered() -> None:
-    assert len(CASES) == 87
+    assert len(CASES) == 93
