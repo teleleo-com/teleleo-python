@@ -1,6 +1,6 @@
 # API reference
 
-Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml) (Teleleo API 1.6.0). `AsyncTeleleo` has the same methods; they are coroutines and return `AsyncPage` instead of `SyncPage`.
+Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml) (Teleleo API 1.7.0). `AsyncTeleleo` has the same methods; they are coroutines and return `AsyncPage` instead of `SyncPage`.
 
 Models and enums are importable from `teleleo.types`.
 
@@ -199,3 +199,16 @@ Prices and texts of a Teleleo site: the subscriptions, the products and the feat
 | Method | HTTP | Returns | Capability | Description |
 |---|---|---|---|---|
 | `get(**params)` | `GET /pricing` | `Pricing` | *no key* | Prices and texts of a Teleleo site |
+
+## `client.webhooks`
+
+The modem webhook of the organization and the signing secret of the requests Teleleo sends to the client.
+
+| Method | HTTP | Returns | Capability | Description |
+|---|---|---|---|---|
+| `get()` | `GET /organization/webhook` | `OrganizationWebhook` | `automation.view` | Get the modem webhook |
+| `set(url=…)` | `PUT /organization/webhook` | `OrganizationWebhook` | `automation.manage` | Set the modem webhook |
+| `delete()` | `DELETE /organization/webhook` | `OrganizationWebhook` | `automation.manage` | Switch the modem webhook off |
+| `get_signing_secret()` | `GET /organization/signing-secret` | `OrganizationSigningSecret` | `api_key.manage` | Get the signing secret |
+| `rotate_signing_secret()` | `POST /organization/signing-secret` | `OrganizationSigningSecret` | `api_key.manage` | Issue or rotate the signing secret |
+| `delete_signing_secret()` | `DELETE /organization/signing-secret` | `OrganizationSigningSecret` | `api_key.manage` | Switch request signing off |

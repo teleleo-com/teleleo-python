@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .enums import (
+    CallFailureReason,
     CallScenarioApplyStatus,
     CallScenarioDeliveryError,
     CallScenarioType,
@@ -44,6 +45,8 @@ from .models import (
     DongleListItemDongleSetting,
     DongleListItemPublicVpnServer,
     DongleNetworkInfo,
+    DongleNetworkWebhookEvent,
+    DongleNetworkWebhookEventDongle,
     DonglePublicVpnServer,
     DongleSimIdentifiers,
     DongleSocksProxy,
@@ -55,6 +58,8 @@ from .models import (
     Mailing,
     MailingHistory,
     MailingPhone,
+    OrganizationSigningSecret,
+    OrganizationWebhook,
     PbxSipConnection,
     PbxSipUser,
     Pricing,
@@ -78,6 +83,7 @@ from .models import (
 from .params import ImportContactRowParam, RedirectionConditionParam, RedirectionParamsParam
 
 __all__ = [
+    "CallFailureReason",
     "CallScenarioApplyStatus",
     "CallScenarioDeliveryError",
     "CallScenarioType",
@@ -117,6 +123,8 @@ __all__ = [
     "DongleListItemDongleSetting",
     "DongleListItemPublicVpnServer",
     "DongleNetworkInfo",
+    "DongleNetworkWebhookEvent",
+    "DongleNetworkWebhookEventDongle",
     "DonglePublicVpnServer",
     "DongleSimIdentifiers",
     "DongleSocksProxy",
@@ -128,6 +136,8 @@ __all__ = [
     "Mailing",
     "MailingHistory",
     "MailingPhone",
+    "OrganizationSigningSecret",
+    "OrganizationWebhook",
     "PbxSipConnection",
     "PbxSipUser",
     "Pricing",

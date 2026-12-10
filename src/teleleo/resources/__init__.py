@@ -20,6 +20,7 @@ from .sip_users import AsyncSipUsersResource, SipUsersResource
 from .sms import AsyncSmsResource, SmsResource
 from .socks_proxies import AsyncSocksProxiesResource, SocksProxiesResource
 from .ussd import AsyncUssdResource, UssdResource
+from .webhooks import AsyncWebhooksResource, WebhooksResource
 
 if TYPE_CHECKING:
     from .._base_client import AsyncAPIClient, SyncAPIClient
@@ -57,6 +58,8 @@ __all__ = [
     "AsyncFilesResource",
     "PricingResource",
     "AsyncPricingResource",
+    "WebhooksResource",
+    "AsyncWebhooksResource",
 ]
 
 
@@ -141,6 +144,14 @@ class SyncResources:
         """
         return PricingResource(cast("SyncAPIClient", cast(Any, self)))
 
+    @cached_property
+    def webhooks(self) -> WebhooksResource:
+        """
+        The modem webhook of the organization and the signing secret of the requests Teleleo sends to the
+        client.
+        """
+        return WebhooksResource(cast("SyncAPIClient", cast(Any, self)))
+
 
 class AsyncResources:
     """Resource groups of the client."""
@@ -222,3 +233,11 @@ class AsyncResources:
         of the site. Public, without a key.
         """
         return AsyncPricingResource(cast("AsyncAPIClient", cast(Any, self)))
+
+    @cached_property
+    def webhooks(self) -> AsyncWebhooksResource:
+        """
+        The modem webhook of the organization and the signing secret of the requests Teleleo sends to the
+        client.
+        """
+        return AsyncWebhooksResource(cast("AsyncAPIClient", cast(Any, self)))

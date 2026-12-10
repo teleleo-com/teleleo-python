@@ -65,9 +65,9 @@ class DonglesResource(SyncAPIResource):
                 created_at descending, then the id descending.
           is_active: Filter by dongle active flag
           is_short: Short mode: only dongle_id, name, number, is_trial, is_tariff_package_active, is_lifetime,
-                dongle_online_status, dongle_online_error_code_id, dongle_call_type_id and
-                is_wifi_extender_processing per modem; the cheapest call, also fit to check that the key
-                works.
+                dongle_online_status, dongle_online_error_code_id, dongle_call_type_id,
+                is_wifi_extender_processing and is_sim_inserted per modem; the cheapest call, also fit to
+                check that the key works.
           is_tariff_package_active: Filter by an active subscription.
           is_tariff_package_enabled: Filter by an enabled subscription.
           dongle_call_type_ids: Filter by how incoming calls are handled: 1 - SIP, 2 - call scenario
@@ -289,7 +289,14 @@ class DonglesResource(SyncAPIResource):
         Enable Wi-Fi extender.
 
         Connects the modem to an external Wi-Fi network as a client (extender mode); the modem must be online.
-        is_wifi_extender_processing is true in GET /dongle while the modem applies the command.
+        is_wifi_extender_processing is true in GET /dongle while the modem applies the command. A 200 response
+        means the modem accepted the command, not that it has been applied, because the modem switches its
+        network after answering, so the result arrives asynchronously as the push event
+        dongle_wifi_extender_processing_success or dongle_wifi_extender_processing_error. If the command was
+        written to the modem but the modem did not answer in time, the response is still 200 and the outcome
+        is reported the same way, by the modem's status webhook or, if none arrives, within about 3 minutes
+        from the modem state saved on the server. If the command could not be sent at all, the response is 400
+        DONGLE_API_CONNECTION_EXCEPTION.
 
         Args:
           dongle_id: ID of the dongle
@@ -324,6 +331,14 @@ class DonglesResource(SyncAPIResource):
         Disable Wi-Fi extender.
 
         Disconnects the modem from the external Wi-Fi network; the modem must be online.
+        is_wifi_extender_processing is true in GET /dongle while the modem applies the command. A 200 response
+        means the modem accepted the command, not that it has been applied, because the modem switches its
+        network after answering, so the result arrives asynchronously as the push event
+        dongle_wifi_extender_processing_success or dongle_wifi_extender_processing_error. If the command was
+        written to the modem but the modem did not answer in time, the response is still 200 and the outcome
+        is reported the same way, by the modem's status webhook or, if none arrives, within about 3 minutes
+        from the modem state saved on the server. If the command could not be sent at all, the response is 400
+        DONGLE_API_CONNECTION_EXCEPTION.
 
         Args:
           dongle_id: ID of the dongle
@@ -427,10 +442,13 @@ class DonglesResource(SyncAPIResource):
         computer on USB. The modem is asked for its mode first, and the mode is sent to it in the same request
         only when it reports another one. When the modem cannot be reached, answers an error, or loses the
         answer and then does not report the new mode, the mode stays as it was and the answer is 400
-        DONGLE_WIFI_API_EXCEPTION. On a loaded modem the request takes up to 45 seconds. Shown as
-        dongle_setting.is_wifi_isolation_enabled in GET /dongle. Available from modem firmware 5.1.0; with
-        older firmware the mode is only saved and the answer is 200: the modem gets it when it connects with
-        5.1.0 or newer.
+        DONGLE_WIFI_API_EXCEPTION. When the connection drops while the modem runs its isolation script, the
+        modem is asked again until 25 seconds after the mode was sent. One change of the mode at a time per
+        modem: a request waits up to 10 seconds for another change of it (or its check after a connection of
+        the modem), then answers 400 DONGLE_WIFI_API_EXCEPTION. On a loaded modem the request takes up to 45
+        seconds, up to 55 with that wait. Shown as dongle_setting.is_wifi_isolation_enabled in GET /dongle.
+        Available from modem firmware 5.1.0; with older firmware the mode is only saved and the answer is 200:
+        the modem gets it when it connects with 5.1.0 or newer.
 
         Args:
           dongle_id: ID of the dongle
@@ -473,14 +491,18 @@ class DonglesResource(SyncAPIResource):
         dongle_setting.is_usb_gateway_enabled in GET /dongle. The value is sent to the modem at once: if the
         modem cannot be reached or rejects the command, the saved value is put back (400
         DONGLE_SETTING_API_EXCEPTION); if the firmware of the modem cannot turn the gateway off, it is put
-        back too (400 DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED). The modem takes the setting with a reboot:
-        after a change it reboots to apply it, even while a reboot is already in progress
-        (dongle_online_status 7 while it reboots). A value equal to the saved one is checked with the modem;
-        it is sent, and applied by a reboot, only when the modem reports another one. When the modem cannot be
-        reached for that check, the answer is 400 DONGLE_SETTING_API_EXCEPTION as well. The modem reports the
-        mode it has saved, not the one in effect: to apply a mode it has saved, reboot it (POST
-        /dongle/{dongle_id}/reboot). Available from modem firmware 5.1.0; older firmware answers 400
-        DONGLE_SETTING_API_EXCEPTION.
+        back too (400 DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED). When the answer of the modem is lost, the
+        modem is asked again for up to 25 seconds after the value was sent: a modem that reports the new value
+        has taken it. The modem takes the setting with a reboot: after a change it reboots to apply it, even
+        while a reboot is already in progress (dongle_online_status 7 while it reboots). A value equal to the
+        saved one is checked with the modem; it is sent, and applied by a reboot, only when the modem reports
+        another one. When the modem cannot be reached for that check, the answer is 400
+        DONGLE_SETTING_API_EXCEPTION as well. The modem reports the mode it has saved, not the one in effect:
+        to apply a mode it has saved, reboot it (POST /dongle/{dongle_id}/reboot). A modem that has lost the
+        saved mode (a reset, a reflash) gets it back after it connects and reboots to apply it, at most once a
+        day. One change of the mode at a time per modem: a request waits up to 10 seconds for another change
+        of it (or its check after a connection of the modem), then answers 400 DONGLE_SETTING_API_EXCEPTION.
+        Available from modem firmware 5.1.0; older firmware answers 400 DONGLE_SETTING_API_EXCEPTION.
 
         Args:
           dongle_id: ID of the dongle
@@ -530,7 +552,7 @@ class DonglesResource(SyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_SIM_NOT_INSERTED_EXCEPTION.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """
@@ -784,9 +806,9 @@ class AsyncDonglesResource(AsyncAPIResource):
                 created_at descending, then the id descending.
           is_active: Filter by dongle active flag
           is_short: Short mode: only dongle_id, name, number, is_trial, is_tariff_package_active, is_lifetime,
-                dongle_online_status, dongle_online_error_code_id, dongle_call_type_id and
-                is_wifi_extender_processing per modem; the cheapest call, also fit to check that the key
-                works.
+                dongle_online_status, dongle_online_error_code_id, dongle_call_type_id,
+                is_wifi_extender_processing and is_sim_inserted per modem; the cheapest call, also fit to
+                check that the key works.
           is_tariff_package_active: Filter by an active subscription.
           is_tariff_package_enabled: Filter by an enabled subscription.
           dongle_call_type_ids: Filter by how incoming calls are handled: 1 - SIP, 2 - call scenario
@@ -1008,7 +1030,14 @@ class AsyncDonglesResource(AsyncAPIResource):
         Enable Wi-Fi extender.
 
         Connects the modem to an external Wi-Fi network as a client (extender mode); the modem must be online.
-        is_wifi_extender_processing is true in GET /dongle while the modem applies the command.
+        is_wifi_extender_processing is true in GET /dongle while the modem applies the command. A 200 response
+        means the modem accepted the command, not that it has been applied, because the modem switches its
+        network after answering, so the result arrives asynchronously as the push event
+        dongle_wifi_extender_processing_success or dongle_wifi_extender_processing_error. If the command was
+        written to the modem but the modem did not answer in time, the response is still 200 and the outcome
+        is reported the same way, by the modem's status webhook or, if none arrives, within about 3 minutes
+        from the modem state saved on the server. If the command could not be sent at all, the response is 400
+        DONGLE_API_CONNECTION_EXCEPTION.
 
         Args:
           dongle_id: ID of the dongle
@@ -1043,6 +1072,14 @@ class AsyncDonglesResource(AsyncAPIResource):
         Disable Wi-Fi extender.
 
         Disconnects the modem from the external Wi-Fi network; the modem must be online.
+        is_wifi_extender_processing is true in GET /dongle while the modem applies the command. A 200 response
+        means the modem accepted the command, not that it has been applied, because the modem switches its
+        network after answering, so the result arrives asynchronously as the push event
+        dongle_wifi_extender_processing_success or dongle_wifi_extender_processing_error. If the command was
+        written to the modem but the modem did not answer in time, the response is still 200 and the outcome
+        is reported the same way, by the modem's status webhook or, if none arrives, within about 3 minutes
+        from the modem state saved on the server. If the command could not be sent at all, the response is 400
+        DONGLE_API_CONNECTION_EXCEPTION.
 
         Args:
           dongle_id: ID of the dongle
@@ -1146,10 +1183,13 @@ class AsyncDonglesResource(AsyncAPIResource):
         computer on USB. The modem is asked for its mode first, and the mode is sent to it in the same request
         only when it reports another one. When the modem cannot be reached, answers an error, or loses the
         answer and then does not report the new mode, the mode stays as it was and the answer is 400
-        DONGLE_WIFI_API_EXCEPTION. On a loaded modem the request takes up to 45 seconds. Shown as
-        dongle_setting.is_wifi_isolation_enabled in GET /dongle. Available from modem firmware 5.1.0; with
-        older firmware the mode is only saved and the answer is 200: the modem gets it when it connects with
-        5.1.0 or newer.
+        DONGLE_WIFI_API_EXCEPTION. When the connection drops while the modem runs its isolation script, the
+        modem is asked again until 25 seconds after the mode was sent. One change of the mode at a time per
+        modem: a request waits up to 10 seconds for another change of it (or its check after a connection of
+        the modem), then answers 400 DONGLE_WIFI_API_EXCEPTION. On a loaded modem the request takes up to 45
+        seconds, up to 55 with that wait. Shown as dongle_setting.is_wifi_isolation_enabled in GET /dongle.
+        Available from modem firmware 5.1.0; with older firmware the mode is only saved and the answer is 200:
+        the modem gets it when it connects with 5.1.0 or newer.
 
         Args:
           dongle_id: ID of the dongle
@@ -1192,14 +1232,18 @@ class AsyncDonglesResource(AsyncAPIResource):
         dongle_setting.is_usb_gateway_enabled in GET /dongle. The value is sent to the modem at once: if the
         modem cannot be reached or rejects the command, the saved value is put back (400
         DONGLE_SETTING_API_EXCEPTION); if the firmware of the modem cannot turn the gateway off, it is put
-        back too (400 DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED). The modem takes the setting with a reboot:
-        after a change it reboots to apply it, even while a reboot is already in progress
-        (dongle_online_status 7 while it reboots). A value equal to the saved one is checked with the modem;
-        it is sent, and applied by a reboot, only when the modem reports another one. When the modem cannot be
-        reached for that check, the answer is 400 DONGLE_SETTING_API_EXCEPTION as well. The modem reports the
-        mode it has saved, not the one in effect: to apply a mode it has saved, reboot it (POST
-        /dongle/{dongle_id}/reboot). Available from modem firmware 5.1.0; older firmware answers 400
-        DONGLE_SETTING_API_EXCEPTION.
+        back too (400 DONGLE_SETTING_USB_GATEWAY_NOT_SUPPORTED). When the answer of the modem is lost, the
+        modem is asked again for up to 25 seconds after the value was sent: a modem that reports the new value
+        has taken it. The modem takes the setting with a reboot: after a change it reboots to apply it, even
+        while a reboot is already in progress (dongle_online_status 7 while it reboots). A value equal to the
+        saved one is checked with the modem; it is sent, and applied by a reboot, only when the modem reports
+        another one. When the modem cannot be reached for that check, the answer is 400
+        DONGLE_SETTING_API_EXCEPTION as well. The modem reports the mode it has saved, not the one in effect:
+        to apply a mode it has saved, reboot it (POST /dongle/{dongle_id}/reboot). A modem that has lost the
+        saved mode (a reset, a reflash) gets it back after it connects and reboots to apply it, at most once a
+        day. One change of the mode at a time per modem: a request waits up to 10 seconds for another change
+        of it (or its check after a connection of the modem), then answers 400 DONGLE_SETTING_API_EXCEPTION.
+        Available from modem firmware 5.1.0; older firmware answers 400 DONGLE_SETTING_API_EXCEPTION.
 
         Args:
           dongle_id: ID of the dongle
@@ -1249,7 +1293,7 @@ class AsyncDonglesResource(AsyncAPIResource):
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_ALREADY_IN_PROGRESS_EXCEPTION,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_SIM_NOT_INSERTED_EXCEPTION.
 
         Capability the role of an organization API key needs: ``device.manage``.
         """

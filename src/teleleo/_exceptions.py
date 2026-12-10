@@ -146,6 +146,9 @@ class InternalServerError(APIStatusError):
 
     ``PRICING_UNAVAILABLE`` (503) of ``pricing.get()``: the prices cannot be read now. The client waits for
     ``Retry-After`` and repeats the request ``max_retries`` times before it raises this error.
+
+    ``ORGANIZATION_WEBHOOK_UNAVAILABLE`` and ``ORGANIZATION_SIGNING_SECRET_UNAVAILABLE`` (503) of the ``webhooks``
+    methods: the modem webhook or request signing is not available yet; nothing was changed. Retry later.
     """
 
 

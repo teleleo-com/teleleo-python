@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from .._models import BaseModel
 from .enums import (
+    CallFailureReason,
     CallScenarioApplyStatus,
     CallScenarioDeliveryError,
     CallScenarioType,
@@ -48,6 +49,8 @@ __all__ = [
     "DongleListItemDongleSetting",
     "DongleListItemPublicVpnServer",
     "DongleNetworkInfo",
+    "DongleNetworkWebhookEvent",
+    "DongleNetworkWebhookEventDongle",
     "DonglePublicVpnServer",
     "DongleSimIdentifiers",
     "DongleSocksProxy",
@@ -59,6 +62,8 @@ __all__ = [
     "Mailing",
     "MailingHistory",
     "MailingPhone",
+    "OrganizationSigningSecret",
+    "OrganizationWebhook",
     "PbxSipConnection",
     "PbxSipUser",
     "Pricing",
@@ -124,6 +129,16 @@ class Call(BaseModel):
 
     sent_at: Optional[datetime.datetime]
     """When the call was placed; null until then. UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`."""
+
+    call_failure_reason_id: Optional[CallFailureReason] = None
+
+    dongle_error_code: Optional[int] = None
+    """
+    The error the modem reported for a call of a call mailing it could not make (`call_failure_reason_id` 2):
+    3001 generic error, such as a failed download or dial, 3002 invalid audio file URL, 3003 audio file too
+    large for the modem to download, 3011 invalid WAV file. Null when the modem sent no code, and for any
+    other call.
+    """
 
     dongle_name: str
 
@@ -424,6 +439,13 @@ class Dongle(BaseModel):
     last_online_at: Optional[datetime.datetime]
     """UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`."""
 
+    is_sim_inserted: Optional[bool] = None
+    """
+    Whether the modem can use its SIM card, as of the last check. Null: not checked yet. False: no SIM card,
+    or one the modem cannot use (locked by PIN or PUK); the modem works (VPN, proxy, Wi-Fi, settings,
+    firmware), but SMS, calls and USSD are refused.
+    """
+
     wifi_extender_ssid: Optional[str] = None
     """Network name of the Wi-Fi extender."""
 
@@ -626,6 +648,13 @@ class DongleListItem(BaseModel):
     last_online_at: Optional[datetime.datetime] = None
     """UTC, `YYYY-MM-DD HH:MM:SS[.ffffff]`."""
 
+    is_sim_inserted: Optional[bool]
+    """
+    Whether the modem can use its SIM card, as of the last check. Null: not checked yet. False: no SIM card,
+    or one the modem cannot use (locked by PIN or PUK); the modem works (VPN, proxy, Wi-Fi, settings,
+    firmware), but SMS, calls and USSD are refused.
+    """
+
     wifi_extender_ssid: Optional[str] = None
 
     wifi_extender_password: Optional[str] = None
@@ -636,8 +665,9 @@ class DongleListItem(BaseModel):
     dongle_online_status: Optional[DongleOnlineStatus]
     """
     1: Offline, 2: Online processing (connecting), 3: Error (see dongle_online_error_code_id), 4: Manual phone
-    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by
-    PUT /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem). Null when not set.
+    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot, by
+    PUT /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem, and after a connection
+    that gives the modem back the USB gateway mode it lost, at most once a day). Null when not set.
     """
 
     is_wifi_extender_processing: bool
@@ -742,6 +772,39 @@ class DongleNetworkInfo(BaseModel):
     psc: Optional[int] = None
 
     lac: Optional[int] = None
+
+
+class DongleNetworkWebhookEvent(BaseModel):
+    """
+    The body Teleleo POSTs to the webhook of the organization when a modem goes offline or comes back (see
+    Webhooks and request signing). It is not an answer of an operation.
+    """
+
+    event_id: str
+    """The id of the event, the same on every attempt; deduplicate by it."""
+
+    event: str
+
+    occurred_at: datetime.datetime
+    """When the event happened, YYYY-MM-DD HH:MM:SS in UTC. Events can arrive out of order; compare this."""
+
+    dongle: DongleNetworkWebhookEventDongle
+
+    dongle_online_status: DongleOnlineStatus
+
+    offline_since: str
+    """
+    The last heartbeat of the modem before it went offline, YYYY-MM-DD HH:MM:SS in UTC; dongle.online carries
+    the value of its dongle.offline.
+    """
+
+
+class DongleNetworkWebhookEventDongle(BaseModel):
+    dongle_id: int
+
+    name: Optional[str]
+
+    number: Optional[str]
 
 
 class DonglePublicVpnServer(BaseModel):
@@ -867,6 +930,26 @@ class Mailing(BaseModel):
 
     count_mailing_phones: Optional[int] = None
 
+    count_successful_calls: Optional[int] = None
+    """
+    Calls of a call mailing that were answered (`call_status_id` 4). A mailing ends once every call is
+    finished, answered or not, so an ended mailing with no successful call went through to nobody. Counts the
+    calls made when the mailing was sent, one per recipient at that moment, so the three counts need not add
+    up to `count_mailing_phones`; all three are 0 until the mailing is sent, and null for an SMS mailing.
+    """
+
+    count_unsuccessful_calls: Optional[int] = None
+    """
+    Calls of a call mailing that ended without an answer: not received (5; `call_failure_reason_id` of the
+    call says why), canceled (6) or missed (7). Null for an SMS mailing.
+    """
+
+    count_pending_calls: Optional[int] = None
+    """
+    Calls of a call mailing that are not finished yet: created (1), enqueued (2) or sent to the modem (3).
+    Null for an SMS mailing.
+    """
+
     mailing_type_id: Optional[MailingType] = None
 
     mailing_status_id: Optional[MailingStatus] = None
@@ -928,6 +1011,44 @@ class MailingPhone(BaseModel):
     mailing_id: Optional[int] = None
 
     phone: Optional[str] = None
+
+
+class OrganizationSigningSecret(BaseModel):
+    """The secret the requests of the organization are signed with (see Webhooks and request signing)."""
+
+    is_enabled: bool
+    """The organization has a secret and its requests are signed."""
+
+    secret: Optional[str] = None
+    """
+    The current secret, whsec_ followed by base64url; the HMAC key is this whole string. null when signing is
+    off.
+    """
+
+    created_at: Optional[datetime.datetime] = None
+    """When the current secret was issued."""
+
+    previous_secret_expires_at: Optional[datetime.datetime] = None
+    """
+    Until when the requests also carry a signature made with the previous secret, after a rotation; null
+    without a previous secret.
+    """
+
+
+class OrganizationWebhook(BaseModel):
+    """The modem webhook of the organization (see Webhooks and request signing)."""
+
+    is_enabled: bool
+
+    url: Optional[str] = None
+    """
+    The URL events are POSTed to; null when the webhook is off and when the role of the key has no
+    automation.manage.
+    """
+
+    created_at: Optional[datetime.datetime] = None
+
+    updated_at: Optional[datetime.datetime] = None
 
 
 class PbxSipConnection(BaseModel):
@@ -1358,6 +1479,8 @@ for _model in (
     DongleListItemDongleSetting,
     DongleListItemPublicVpnServer,
     DongleNetworkInfo,
+    DongleNetworkWebhookEvent,
+    DongleNetworkWebhookEventDongle,
     DonglePublicVpnServer,
     DongleSimIdentifiers,
     DongleSocksProxy,
@@ -1369,6 +1492,8 @@ for _model in (
     Mailing,
     MailingHistory,
     MailingPhone,
+    OrganizationSigningSecret,
+    OrganizationWebhook,
     PbxSipConnection,
     PbxSipUser,
     Pricing,

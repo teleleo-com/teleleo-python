@@ -5,6 +5,7 @@ from __future__ import annotations
 import enum
 
 __all__ = [
+    "CallFailureReason",
     "CallScenarioApplyStatus",
     "CallScenarioDeliveryError",
     "CallScenarioType",
@@ -25,6 +26,30 @@ __all__ = [
     "UssdStatus",
     "UssdType",
 ]
+
+
+class CallFailureReason(enum.IntEnum):
+    """
+    Why a call of a call mailing (`call_type_id` 4) ended as not received (`call_status_id` 5): 1: Not
+    answered (the modem dialled, nobody picked up: no answer, busy or rejected), 2: Modem error (the modem
+    could not make the call, see `dongle_error_code`), 3: Not accepted by the modem (the modem did not confirm
+    the call: unreachable, busy with another call, refused the request, or gave no answer within 10 seconds,
+    in which case it may still have dialled), 4: No report from the modem (it accepted the call and sent no
+    result within 30 minutes). Null for any other call, and for calls that ended before the reason was
+    recorded.
+    """
+
+    NOT_ANSWERED = 1
+    """Not answered (the modem dialled, nobody picked up: no answer, busy or rejected)"""
+    MODEM_ERROR = 2
+    """Modem error (the modem could not make the call, see `dongle_error_code`)"""
+    NOT_ACCEPTED_BY_THE_MODEM = 3
+    """
+    Not accepted by the modem (the modem did not confirm the call: unreachable, busy with another call,
+    refused the request, or gave no answer within 10 seconds, in which case it may still have dialled)
+    """
+    NO_REPORT_FROM_THE_MODEM = 4
+    """No report from the modem (it accepted the call and sent no result within 30 minutes)"""
 
 
 class CallScenarioApplyStatus(enum.IntEnum):
@@ -131,8 +156,9 @@ class DongleOnlineErrorCode(enum.IntEnum):
 class DongleOnlineStatus(enum.IntEnum):
     """
     1: Offline, 2: Online processing (connecting), 3: Error (see dongle_online_error_code_id), 4: Manual phone
-    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by
-    PUT /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem)
+    determination, 5: Online, 6: Updating, 7: Rebooting (set at once by POST /dongle/{dongle_id}/reboot, by
+    PUT /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem, and after a connection
+    that gives the modem back the USB gateway mode it lost, at most once a day)
     """
 
     OFFLINE = 1
@@ -149,8 +175,9 @@ class DongleOnlineStatus(enum.IntEnum):
     """Updating"""
     REBOOTING = 7
     """
-    Rebooting (set at once by POST /dongle/{dongle_id}/reboot and by PUT
-    /dongle/{dongle_id}/setting/usb-gateway when it sends the mode to the modem)
+    Rebooting (set at once by POST /dongle/{dongle_id}/reboot, by PUT /dongle/{dongle_id}/setting/usb-gateway
+    when it sends the mode to the modem, and after a connection that gives the modem back the USB gateway mode
+    it lost, at most once a day)
     """
 
 
