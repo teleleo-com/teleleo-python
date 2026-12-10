@@ -19,6 +19,7 @@ Supports Teleleo API 1.7.0 (93 operations).
 - `files.download()` raises `NotFoundError` with `FILE_CONTENT_NOT_FOUND` when the file is known but its content is missing from the storage; it was `InternalServerError`.
 - `dongles.enable_wifi_extender()` and `dongles.disable_wifi_extender()` return `True` when the command reached the modem but its answer was lost, instead of raising `BadRequestError` with `DONGLE_API_CONNECTION_EXCEPTION`, which now means the command was not sent. `is_wifi_extender_processing` stays `True` until the outcome.
 - `dongles.update_wifi_isolation()` and `dongles.update_usb_gateway()` change the mode of a modem one request at a time: a request waits up to 10 seconds for another change of the same modem, then raises `BadRequestError` (`DONGLE_WIFI_API_EXCEPTION` or `DONGLE_SETTING_API_EXCEPTION`). A lost answer of the modem is checked by asking it again for up to 25 seconds.
+- A transcript is served for 90 days from its `created_at`: after that `transcript` of the call is `None` in `calls.list()` and `calls.get_transcript()` raises `NotFoundError` with `CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION` instead of returning it. Save a transcript you need for longer. Call recordings are not affected.
 - `callback_url` of `sms.send()` and `params.url` of HTTP redirections refuse more URLs that do not lead to a public host, such as percent-encoding in the host or a host that turns into a private address once normalized.
 
 ## [0.4.0] - 2026-12-03

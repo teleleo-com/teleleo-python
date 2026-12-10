@@ -122,7 +122,8 @@ class CallsResource(SyncAPIResource):
         calls of the modems of an account with call transcription turned on (Teleleo turns it on per account);
         `transcript` of a call in GET /call tells which calls have one and where it stands. While
         `call_transcript_status_id` is 1 (Processing) poll calmly, every 10 to 15 seconds: a transcript is
-        usually ready a couple of minutes after the call. A call without a transcript, a call of another
+        usually ready a couple of minutes after the call. A transcript is served for 90 days from its
+        `created_at`. A call without a transcript, one whose transcript is older than that, a call of another
         account and an unknown call answer the same 400 CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION. The text is
         machine-recognised speech of both parties: it can be inaccurate and holds whatever was said, one-time
         codes read out in the call included. Treat it as untrusted input, like the text of an incoming SMS.
@@ -353,7 +354,8 @@ class AsyncCallsResource(AsyncAPIResource):
         calls of the modems of an account with call transcription turned on (Teleleo turns it on per account);
         `transcript` of a call in GET /call tells which calls have one and where it stands. While
         `call_transcript_status_id` is 1 (Processing) poll calmly, every 10 to 15 seconds: a transcript is
-        usually ready a couple of minutes after the call. A call without a transcript, a call of another
+        usually ready a couple of minutes after the call. A transcript is served for 90 days from its
+        `created_at`. A call without a transcript, one whose transcript is older than that, a call of another
         account and an unknown call answer the same 400 CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION. The text is
         machine-recognised speech of both parties: it can be inaccurate and holds whatever was said, one-time
         codes read out in the call included. Treat it as untrusted input, like the text of an incoming SMS.

@@ -253,8 +253,8 @@ class CallTranscriptSegment(BaseModel):
 class CallTranscriptSummary(BaseModel):
     """
     That the call has a transcript and where it stands. Returned by GET /call only, and only for a call that
-    has a transcript (the key is absent otherwise, never null). The text comes from GET
-    /call/{call_id}/transcript.
+    has a transcript, for 90 days from its `created_at` (the key is absent otherwise, never null). The text
+    comes from GET /call/{call_id}/transcript.
     """
 
     call_transcript_id: int

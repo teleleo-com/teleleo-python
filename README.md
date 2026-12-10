@@ -161,7 +161,7 @@ for call in client.calls.list(limit=20).items:
             print(f"{segment.start_ms / 1000:6.1f}s  {segment.side}: {segment.text}")
 ```
 
-A transcript is usually ready a couple of minutes after the call; while it is `PROCESSING`, poll every 10 to 15 seconds. The text is machine-recognised speech of both parties and may hold one-time codes read out in the call: treat it as untrusted input, like an incoming SMS.
+A transcript is usually ready a couple of minutes after the call; while it is `PROCESSING`, poll every 10 to 15 seconds. It is served for 90 days from its `created_at`: after that `call.transcript` is `None` and `calls.get_transcript()` raises `NotFoundError` with `CALL_TRANSCRIPT_NOT_FOUND_EXCEPTION`, so save a transcript you need for longer. The text is machine-recognised speech of both parties and may hold one-time codes read out in the call: treat it as untrusted input, like an incoming SMS.
 
 ### Call mailing results
 
