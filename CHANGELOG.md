@@ -2,6 +2,25 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/).
 
+## [0.5.0] - 2026-12-10
+
+Supports Teleleo API 1.7.0 (93 operations).
+
+### Added
+
+- `webhooks.get()`, `webhooks.set(url=...)` and `webhooks.delete()`: the modem webhook of the organization, one URL that gets `dongle.offline` and `dongle.online` of its modems (model `OrganizationWebhook`). `DongleNetworkWebhookEvent` reads the body Teleleo POSTs there. Reading needs `automation.view`, changing `automation.manage`.
+- `webhooks.get_signing_secret()`, `webhooks.rotate_signing_secret()` and `webhooks.delete_signing_secret()`: the secret that signs every request Teleleo sends to the organization, the webhook, HTTP redirections and the SMS status callback (model `OrganizationSigningSecret`, capability `api_key.manage`). The [README](README.md#modem-webhook-and-request-signing) shows how to check `X-Teleleo-Signature`. Until the API has these features, the six methods raise `InternalServerError` with `ORGANIZATION_WEBHOOK_UNAVAILABLE` or `ORGANIZATION_SIGNING_SECRET_UNAVAILABLE`.
+- `call_failure_reason_id` (enum `CallFailureReason`) and `dongle_error_code` on calls of a call mailing that ended as not received, in `calls.list()`, `calls.get()` and `calls.create()`: nobody answered, the modem could not make the call (with the code it reported), the modem did not confirm the call, or it sent no result within 30 minutes. Both are `None` for any other call.
+- `count_successful_calls`, `count_unsuccessful_calls` and `count_pending_calls` on call mailings, `None` for an SMS mailing.
+- `is_sim_inserted` on modems in `dongles.list()` (also with `is_short=True`), `dongles.get()`, `dongles.update()` and the modem of a mailing: whether the modem can use its SIM card. Without one, SMS, USSD, calls, call scenarios, planned mailings and `dongles.set_number()` raise `ConflictError` with `DONGLE_SIM_NOT_INSERTED_EXCEPTION`.
+
+### Changed
+
+- `files.download()` raises `NotFoundError` with `FILE_CONTENT_NOT_FOUND` when the file is known but its content is missing from the storage; it was `InternalServerError`.
+- `dongles.enable_wifi_extender()` and `dongles.disable_wifi_extender()` return `True` when the command reached the modem but its answer was lost, instead of raising `BadRequestError` with `DONGLE_API_CONNECTION_EXCEPTION`, which now means the command was not sent. `is_wifi_extender_processing` stays `True` until the outcome.
+- `dongles.update_wifi_isolation()` and `dongles.update_usb_gateway()` change the mode of a modem one request at a time: a request waits up to 10 seconds for another change of the same modem, then raises `BadRequestError` (`DONGLE_WIFI_API_EXCEPTION` or `DONGLE_SETTING_API_EXCEPTION`). A lost answer of the modem is checked by asking it again for up to 25 seconds.
+- `callback_url` of `sms.send()` and `params.url` of HTTP redirections refuse more URLs that do not lead to a public host, such as percent-encoding in the host or a host that turns into a private address once normalized.
+
 ## [0.4.0] - 2026-12-03
 
 Supports Teleleo API 1.6.0 (87 operations).
