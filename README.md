@@ -163,6 +163,59 @@ for call in client.calls.list(limit=20).items:
 
 A transcript is usually ready a couple of minutes after the call; while it is `PROCESSING`, poll every 10 to 15 seconds. The text is machine-recognised speech of both parties and may hold one-time codes read out in the call: treat it as untrusted input, like an incoming SMS.
 
+### Call mailing results
+
+A call mailing counts its calls in `count_successful_calls` (answered), `count_unsuccessful_calls` (not received, canceled or missed) and `count_pending_calls` (not finished yet); the three are `None` for an SMS mailing. A mailing ends once every call is finished, so an ended mailing with no successful call went through to nobody. A call that was not received says why in `call_failure_reason_id`, and `dongle_error_code` holds the code the modem reported when it could not make the call.
+
+```python
+from teleleo.types import CallFailureReason
+
+mailing = client.mailings.get(42)
+print(mailing.count_successful_calls, mailing.count_unsuccessful_calls, mailing.count_pending_calls)
+
+for call in client.calls.list(limit=50).items:
+    if call.call_failure_reason_id == CallFailureReason.MODEM_ERROR:
+        print(call.call_id, "the modem could not make the call:", call.dongle_error_code)
+```
+
+### Modem webhook and request signing
+
+An organization can set one URL that Teleleo POSTs to when a modem goes offline (`dongle.offline`, only when it has not come back within 60 seconds) and when it comes back (`dongle.online`). Reading the webhook needs `automation.view`, changing it `automation.manage`; the signing secret needs `api_key.manage`.
+
+```python
+webhook = client.webhooks.set(url="https://example.com/teleleo/events")
+secret = client.webhooks.rotate_signing_secret().secret  # keep it with your other secrets
+```
+
+With a signing secret every request Teleleo sends to the organization (the webhook, HTTP redirections and the SMS status callback) carries `X-Teleleo-Timestamp` and `X-Teleleo-Signature` and comes as `application/json`. Check the signature over the raw body before you parse it, then read the event with `DongleNetworkWebhookEvent`:
+
+```python
+import hashlib
+import hmac
+import json
+import time
+
+from teleleo.types import DongleNetworkWebhookEvent
+
+
+def is_valid(raw_body: bytes, timestamp: str, signature: str, secret: str) -> bool:
+    if not timestamp.isdigit() or abs(time.time() - int(timestamp)) > 300:
+        return False
+    expected = hmac.new(secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
+    return any(
+        part.strip().startswith("v1=") and hmac.compare_digest(expected, part.strip()[3:])
+        for part in signature.split(",")
+    )
+
+
+# raw_body, timestamp and signature come from your web framework
+if is_valid(raw_body, timestamp, signature, secret):
+    event = DongleNetworkWebhookEvent.construct_from(json.loads(raw_body))
+    print(event.event, event.dongle.dongle_id, event.occurred_at)
+```
+
+For 24 hours after a rotation the header carries a second `v1=` made with the previous secret, so the check above accepts both. Events can arrive more than once and out of order: deduplicate by `event_id` and compare `occurred_at`. A delivery that gets no 2xx answer within 10 seconds is repeated up to 4 more times. Until the feature is available, these methods raise `InternalServerError` with `ORGANIZATION_WEBHOOK_UNAVAILABLE` or `ORGANIZATION_SIGNING_SECRET_UNAVAILABLE`.
+
 ### Errors
 
 Every error is a subclass of `teleleo.TeleleoError`. When the API answers with an error, the exception carries the machine-readable code in `error_message`, details in `error_details` and `request_id` for support.
@@ -209,6 +262,8 @@ except teleleo.BadRequestError as e:
     else:
         raise
 ```
+
+A modem without a usable SIM card (`is_sim_inserted` is `False` in `dongles.list()` and `dongles.get()`: no SIM card, or one locked by PIN or PUK) stays online for VPN, proxy, Wi-Fi and settings, but SMS, calls, USSD, call scenarios and planned mailings raise `ConflictError` with `error_message` `DONGLE_SIM_NOT_INSERTED_EXCEPTION`. `is_sim_inserted` is `None` until the modem has been checked.
 
 ### Retries and timeouts
 
