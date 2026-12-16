@@ -446,6 +446,14 @@ class Dongle(BaseModel):
     firmware), but SMS, calls and USSD are refused.
     """
 
+    sim_state_id: Optional[int] = None
+    """
+    What the modem said about its SIM card at the last check: 1 ready, 2 no SIM card, 3 PIN required, 4 PUK
+    required, 5 no mobile network (reserved), 6 not readable (reserved), 7 unknown (reserved). Null: not
+    checked yet, or the firmware of the modem cannot tell. The SIM functions follow is_sim_inserted, not this
+    field.
+    """
+
     wifi_extender_ssid: Optional[str] = None
     """Network name of the Wi-Fi extender."""
 
@@ -653,6 +661,14 @@ class DongleListItem(BaseModel):
     Whether the modem can use its SIM card, as of the last check. Null: not checked yet. False: no SIM card,
     or one the modem cannot use (locked by PIN or PUK); the modem works (VPN, proxy, Wi-Fi, settings,
     firmware), but SMS, calls and USSD are refused.
+    """
+
+    sim_state_id: Optional[int] = None
+    """
+    What the modem said about its SIM card at the last check: 1 ready, 2 no SIM card, 3 PIN required, 4 PUK
+    required, 5 no mobile network (reserved), 6 not readable (reserved), 7 unknown (reserved). Null: not
+    checked yet, or the firmware of the modem cannot tell. The SIM functions follow is_sim_inserted, not this
+    field.
     """
 
     wifi_extender_ssid: Optional[str] = None
