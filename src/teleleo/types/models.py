@@ -446,6 +446,14 @@ class Dongle(BaseModel):
     firmware), but SMS, calls and USSD are refused.
     """
 
+    sim_state_id: Optional[int] = None
+    """
+    What the modem said about its SIM card at the last check: 1 ready, 2 no SIM card, 3 PIN required, 4 PUK
+    required, 5 no mobile network (reserved), 6 not readable (reserved), 7 unknown (reserved). Null: not
+    checked yet, or the firmware of the modem cannot tell. The SIM functions follow is_sim_inserted, not this
+    field.
+    """
+
     wifi_extender_ssid: Optional[str] = None
     """Network name of the Wi-Fi extender."""
 
@@ -653,6 +661,14 @@ class DongleListItem(BaseModel):
     Whether the modem can use its SIM card, as of the last check. Null: not checked yet. False: no SIM card,
     or one the modem cannot use (locked by PIN or PUK); the modem works (VPN, proxy, Wi-Fi, settings,
     firmware), but SMS, calls and USSD are refused.
+    """
+
+    sim_state_id: Optional[int] = None
+    """
+    What the modem said about its SIM card at the last check: 1 ready, 2 no SIM card, 3 PIN required, 4 PUK
+    required, 5 no mobile network (reserved), 6 not readable (reserved), 7 unknown (reserved). Null: not
+    checked yet, or the firmware of the modem cannot tell. The SIM functions follow is_sim_inserted, not this
+    field.
     """
 
     wifi_extender_ssid: Optional[str] = None
@@ -1093,13 +1109,14 @@ class Pricing(BaseModel):
     """
     The products of the store, one per id: the ones without months of subscription (prepaid null or lifetime)
     first, then by the months of prepaid ascending, then by the name in English. A product of the store
-    without one of the ids is not listed.
+    without one of the ids is not listed, nor is one with months of subscription (teleleo-modem-1-month,
+    teleleo-modem-6-months, teleleo-modem-12-months) that has 0 months in the store.
     """
 
     features: List[PricingFeature]
     """
     What the site lists as the features of Teleleo, in the order to show them; empty for a site that lists
-    none.
+    none, and when no texts can be read (see GET /pricing).
     """
 
 

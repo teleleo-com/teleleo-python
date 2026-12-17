@@ -212,15 +212,20 @@ def test_call_mailing_counts_and_modem_without_sim() -> None:
             "count_successful_calls": 9,
             "count_unsuccessful_calls": 2,
             "count_pending_calls": 1,
-            "dongle": {"dongle_id": 3, "is_sim_inserted": False},
+            "dongle": {"dongle_id": 3, "is_sim_inserted": False, "sim_state_id": 3},
         }
     )
     assert (mailing.count_successful_calls, mailing.count_unsuccessful_calls, mailing.count_pending_calls) == (9, 2, 1)
     assert mailing.dongle is not None and mailing.dongle.is_sim_inserted is False
+    assert mailing.dongle.sim_state_id == 3
     sms_mailing = Mailing.construct_from({"mailing_id": 2, "count_successful_calls": None})
     assert sms_mailing.count_successful_calls is None and sms_mailing.count_pending_calls is None
     assert DongleListItem.construct_from({"dongle_id": 3, "is_sim_inserted": None}).is_sim_inserted is None
     assert Dongle.construct_from({"dongle_id": 3, "is_sim_inserted": True}).is_sim_inserted is True
+    assert DongleListItem.construct_from({"dongle_id": 3, "sim_state_id": 1}).sim_state_id == 1
+    assert DongleListItem.construct_from({"dongle_id": 3}).sim_state_id is None
+    assert Dongle.construct_from({"dongle_id": 3, "sim_state_id": None}).sim_state_id is None
+    assert Dongle.construct_from({"dongle_id": 3, "sim_state_id": 42}).sim_state_id == 42
 
 
 def test_dongle_network_webhook_event() -> None:

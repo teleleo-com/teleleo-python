@@ -35,7 +35,8 @@ class PublicVpnResource(SyncAPIResource):
           dongle_id: ID of the dongle
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_PUBLIC_VPN_ALREADY_ENABLED_EXCEPTION.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_PUBLIC_VPN_ALREADY_ENABLED_EXCEPTION,
+        DONGLE_PUBLIC_VPN_TUNNEL_CONFLICT_EXCEPTION.
 
         Capability the role of an organization API key needs: ``network.manage``.
         """
@@ -161,7 +162,8 @@ class AsyncPublicVpnResource(AsyncAPIResource):
           dongle_id: ID of the dongle
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
-        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_PUBLIC_VPN_ALREADY_ENABLED_EXCEPTION.
+        BILLING_ERROR_IDENTIFIER_DONGLE_SUBSCRIPTION_NOT_ACTIVE, DONGLE_PUBLIC_VPN_ALREADY_ENABLED_EXCEPTION,
+        DONGLE_PUBLIC_VPN_TUNNEL_CONFLICT_EXCEPTION.
 
         Capability the role of an organization API key needs: ``network.manage``.
         """
