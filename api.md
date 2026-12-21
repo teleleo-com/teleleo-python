@@ -1,6 +1,6 @@
 # API reference
 
-Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml) (Teleleo API 1.9.0). `AsyncTeleleo` has the same methods; they are coroutines and return `AsyncPage` instead of `SyncPage`.
+Every method of `Teleleo` and `AsyncTeleleo`, generated from [`spec/openapi.yaml`](spec/openapi.yaml) (Teleleo API 1.10.0). `AsyncTeleleo` has the same methods; they are coroutines and return `AsyncPage` instead of `SyncPage`.
 
 Models and enums are importable from `teleleo.types`.
 
@@ -180,6 +180,19 @@ SIP accounts of the modems.
 |---|---|---|---|---|
 | `list(**params)` | `GET /sip-user` | `List[PbxSipUser]` | `call.make` | List SIP users |
 | `get(sip_user_id)` | `GET /sip-user/{sip_user_id}` | `PbxSipUser` | `call.make` | Get SIP user |
+
+## `client.sip_accounts`
+
+SIP accounts of an integration: people without a Teleleo account who call through chosen modems of the organization from a browser or a SIP client.
+
+| Method | HTTP | Returns | Capability | Description |
+|---|---|---|---|---|
+| `list()` | `GET /sip-account` | `List[SipAccount]` | `call.make` | List SIP accounts |
+| `create(name=…, dongle_ids=…)` | `POST /sip-account` | `SipAccount` | `call.make` | Create SIP account |
+| `get(sip_account_id)` | `GET /sip-account/{sip_account_id}` | `SipAccount` | `call.make` | Get SIP account |
+| `update(sip_account_id, **params)` | `PUT /sip-account/{sip_account_id}` | `SipAccount` | `call.make` | Update SIP account |
+| `delete(sip_account_id)` | `DELETE /sip-account/{sip_account_id}` | `bool` | `call.make` | Delete SIP account |
+| `regenerate_password(sip_account_id)` | `POST /sip-account/{sip_account_id}/password` | `SipAccount` | `call.make` | Issue a new SIP account password |
 
 ## `client.files`
 

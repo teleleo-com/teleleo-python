@@ -77,6 +77,8 @@ __all__ = [
     "Redirection",
     "RedirectionCondition",
     "RedirectionParams",
+    "SipAccount",
+    "SipAccountDongle",
     "Sms",
     "SmsPdu",
     "SmsThread",
@@ -328,6 +330,7 @@ class ContactImportErrorContact(BaseModel):
     name: Optional[str] = None
 
     phone: Optional[str] = None
+    """Phone number of the row after normalisation."""
 
     email: Optional[str] = None
 
@@ -449,9 +452,11 @@ class Dongle(BaseModel):
     sim_state_id: Optional[int] = None
     """
     What the modem said about its SIM card at the last check: 1 ready, 2 no SIM card, 3 PIN required, 4 PUK
-    required, 5 no mobile network (reserved), 6 not readable (reserved), 7 unknown (reserved). Null: not
-    checked yet, or the firmware of the modem cannot tell. The SIM functions follow is_sim_inserted, not this
-    field.
+    required, 5 no mobile network (another SIM card than the one on record for the modem, still not on the
+    mobile network at the second check in a row: set together with dongle_online_error_code_id 1 and a cleared
+    number; a determination of the number starts once the network answers), 6 not readable (reserved), 7
+    unknown (reserved). Null: not checked yet, or the firmware of the modem cannot tell. The SIM functions
+    follow is_sim_inserted, not this field.
     """
 
     wifi_extender_ssid: Optional[str] = None
@@ -666,9 +671,11 @@ class DongleListItem(BaseModel):
     sim_state_id: Optional[int] = None
     """
     What the modem said about its SIM card at the last check: 1 ready, 2 no SIM card, 3 PIN required, 4 PUK
-    required, 5 no mobile network (reserved), 6 not readable (reserved), 7 unknown (reserved). Null: not
-    checked yet, or the firmware of the modem cannot tell. The SIM functions follow is_sim_inserted, not this
-    field.
+    required, 5 no mobile network (another SIM card than the one on record for the modem, still not on the
+    mobile network at the second check in a row: set together with dongle_online_error_code_id 1 and a cleared
+    number; a determination of the number starts once the network answers), 6 not readable (reserved), 7
+    unknown (reserved). Null: not checked yet, or the firmware of the modem cannot tell. The SIM functions
+    follow is_sim_inserted, not this field.
     """
 
     wifi_extender_ssid: Optional[str] = None
@@ -1068,6 +1075,12 @@ class OrganizationWebhook(BaseModel):
 
 
 class PbxSipConnection(BaseModel):
+    """
+    Where a SIP account registers. pbx_sip_url is the host of the PBX and the SIP domain; pbx_sip_protocol is
+    UDP/TCP or TLS for a SIP client, and WSS (a WebSocket over TLS, for a browser) for the SIP accounts of an
+    integration only.
+    """
+
     pbx_sip_url: Optional[str] = None
 
     pbx_sip_port: Optional[int] = None
@@ -1329,6 +1342,48 @@ class RedirectionParams(BaseModel):
     """
 
 
+class SipAccount(BaseModel):
+    """A SIP account of an integration, as the key that created it sees it (see SIP accounts of an integration)."""
+
+    sip_account_id: int
+
+    name: str
+
+    sip_login: str
+    """The SIP user name - the user part of the address and the authorization name."""
+
+    sip_password: str
+    """The SIP password, 32 characters (letters, digits, - and _)."""
+
+    dongles: List[SipAccountDongle]
+    """
+    The modems bound to the account, in the order they were bound. A modem deleted, moved to another
+    organization or without a SIP login is not listed.
+    """
+
+    pbx_sip_connections: List[PbxSipConnection]
+    """
+    Where to register - the servers of GET /sip-user (UDP/TCP and TLS) and the WebSocket address for a browser
+    (WSS).
+    """
+
+    created_at: datetime.datetime
+    """YYYY-MM-DD HH:MM:SS in UTC."""
+
+    updated_at: datetime.datetime
+    """YYYY-MM-DD HH:MM:SS in UTC; changes with the name, the modems and the password."""
+
+
+class SipAccountDongle(BaseModel):
+    dongle_id: int
+
+    pbx_sip_user: str
+    """
+    The SIP login of the modem on the PBX, the bootstrap_dongle.pbx_sip_user of GET /dongle/{dongle_id}; dial
+    <pbx_sip_user>#<number> to call through this modem.
+    """
+
+
 class Sms(BaseModel):
     sms_id: int
 
@@ -1524,6 +1579,8 @@ for _model in (
     Redirection,
     RedirectionCondition,
     RedirectionParams,
+    SipAccount,
+    SipAccountDongle,
     Sms,
     SmsPdu,
     SmsThread,
