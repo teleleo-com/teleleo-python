@@ -103,7 +103,7 @@ class ContactsResource(SyncAPIResource):
         Creates a contact. The phone number is normalised to E.164: spaces, dashes, brackets, dots and the
         other formatting are removed, so `+7 (993) 611-51-89` is stored as `+79936115189`; a number that
         already belongs to a contact of the account is refused, whatever its format. A contact stored before
-        1.9.0 may keep its phone with formatting; such a contact is matched only by the number in the same
+        1.10.0 may keep its phone with formatting; such a contact is matched only by the number in the same
         format.
 
         Args:
@@ -368,7 +368,7 @@ class AsyncContactsResource(AsyncAPIResource):
         Creates a contact. The phone number is normalised to E.164: spaces, dashes, brackets, dots and the
         other formatting are removed, so `+7 (993) 611-51-89` is stored as `+79936115189`; a number that
         already belongs to a contact of the account is refused, whatever its format. A contact stored before
-        1.9.0 may keep its phone with formatting; such a contact is matched only by the number in the same
+        1.10.0 may keep its phone with formatting; such a contact is matched only by the number in the same
         format.
 
         Args:
