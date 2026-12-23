@@ -543,11 +543,26 @@ class DonglesResource(SyncAPIResource):
         Set modem number.
 
         Accepted asynchronously: the number is verified through the dongle and stored on success; 200 means
-        queued.
+        queued. The number is normalised to E.164: `+7 (993) 611-51-89` is checked, gets the verification SMS
+        and is stored as `+79936115189`. A number stored before 1.10.0 may keep its formatting.
 
         Args:
           dongle_id: ID of the dongle
-          number: Phone number in international format.
+          number: Phone number in international format. Formatting is removed. A number without a plus is read as
+                dialled in the country of the mobile network of the modem (`8 (993) 611-51-89` on a
+                Russian SIM is `+79936115189`); in a country whose national numbers follow a trunk prefix,
+                digits that start with its country code are read with it (`49 151 12345678` on a German
+                SIM is `+4915112345678`). A number that is none there, or one on a modem that has not
+                reported a network, is read with the country code, an international call prefix (00, 011,
+                0011, 09 or 810) in place of the plus read as the plus (`00 44 7400 123456` is
+                `+447400123456`). Write a number of another country, and the number of a SIM roaming
+                abroad, with the plus: without it, digits that are also a number of the country of the
+                network are read as that number. After a SIM of another country is put in, the modem keeps
+                the network of the previous SIM until the number of the new one is determined: write that
+                number with the plus as well, as a national one is read in the country of the previous SIM
+                and is usually refused. A trunk prefix after the country code is dropped (`+44 (0)7400
+                123456` is `+447400123456`). The number of a SIM is a plus and digits: a short code
+                (`900`, `123456`), an extension (`x123`) or letters are refused.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
@@ -624,7 +639,13 @@ class DonglesResource(SyncAPIResource):
           name: Display name of the modem; an empty name, or one of spaces only, answers 400
                 REQUEST_VALIDATION_EXCEPTION.
           number: Phone number of the SIM in international format. Omit the field to keep the current number: null
-                does not clear it.
+                does not clear it. A number of a SIM written with a plus, or with 00 in place of it, is
+                stored in E.164 (`+7 (993) 611-51-89` and `00 7 993 611 51 89` are `+79936115189`); any
+                other value, digits without them included, is stored as sent: this operation sends no
+                verification SMS that would tell in which country to read such digits, and refuses no
+                number. Other international call prefixes (011, 09, 810) do not count here, as national
+                numbers of other countries start with them: `093 904 29 27`, a Ukrainian number, is stored
+                as sent, not as the Italian `+39042927`.
           is_mute_incoming_call: Reject incoming calls on the modem.
           dongle_call_type_id: How incoming calls are handled: 1 - SIP (softphone), 2 - call scenario.
 
@@ -1284,11 +1305,26 @@ class AsyncDonglesResource(AsyncAPIResource):
         Set modem number.
 
         Accepted asynchronously: the number is verified through the dongle and stored on success; 200 means
-        queued.
+        queued. The number is normalised to E.164: `+7 (993) 611-51-89` is checked, gets the verification SMS
+        and is stored as `+79936115189`. A number stored before 1.10.0 may keep its formatting.
 
         Args:
           dongle_id: ID of the dongle
-          number: Phone number in international format.
+          number: Phone number in international format. Formatting is removed. A number without a plus is read as
+                dialled in the country of the mobile network of the modem (`8 (993) 611-51-89` on a
+                Russian SIM is `+79936115189`); in a country whose national numbers follow a trunk prefix,
+                digits that start with its country code are read with it (`49 151 12345678` on a German
+                SIM is `+4915112345678`). A number that is none there, or one on a modem that has not
+                reported a network, is read with the country code, an international call prefix (00, 011,
+                0011, 09 or 810) in place of the plus read as the plus (`00 44 7400 123456` is
+                `+447400123456`). Write a number of another country, and the number of a SIM roaming
+                abroad, with the plus: without it, digits that are also a number of the country of the
+                network are read as that number. After a SIM of another country is put in, the modem keeps
+                the network of the previous SIM until the number of the new one is determined: write that
+                number with the plus as well, as a national one is read in the country of the previous SIM
+                and is usually refused. A trunk prefix after the country code is dropped (`+44 (0)7400
+                123456` is `+447400123456`). The number of a SIM is a plus and digits: a short code
+                (`900`, `123456`), an extension (`x123`) or letters are refused.
 
         Error codes (``error_message``): REQUEST_VALIDATION_EXCEPTION, DONGLE_NOT_FOUND_EXCEPTION,
         DONGLE_MANUAL_PHONE_DETERMINATION_NUMBER_EXCEPTION,
@@ -1365,7 +1401,13 @@ class AsyncDonglesResource(AsyncAPIResource):
           name: Display name of the modem; an empty name, or one of spaces only, answers 400
                 REQUEST_VALIDATION_EXCEPTION.
           number: Phone number of the SIM in international format. Omit the field to keep the current number: null
-                does not clear it.
+                does not clear it. A number of a SIM written with a plus, or with 00 in place of it, is
+                stored in E.164 (`+7 (993) 611-51-89` and `00 7 993 611 51 89` are `+79936115189`); any
+                other value, digits without them included, is stored as sent: this operation sends no
+                verification SMS that would tell in which country to read such digits, and refuses no
+                number. Other international call prefixes (011, 09, 810) do not count here, as national
+                numbers of other countries start with them: `093 904 29 27`, a Ukrainian number, is stored
+                as sent, not as the Italian `+39042927`.
           is_mute_incoming_call: Reject incoming calls on the modem.
           dongle_call_type_id: How incoming calls are handled: 1 - SIP (softphone), 2 - call scenario.
 

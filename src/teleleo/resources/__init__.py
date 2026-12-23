@@ -16,6 +16,7 @@ from .mailings import AsyncMailingsResource, MailingsResource
 from .pricing import AsyncPricingResource, PricingResource
 from .public_vpn import AsyncPublicVpnResource, PublicVpnResource
 from .redirections import AsyncRedirectionsResource, RedirectionsResource
+from .sip_accounts import AsyncSipAccountsResource, SipAccountsResource
 from .sip_users import AsyncSipUsersResource, SipUsersResource
 from .sms import AsyncSmsResource, SmsResource
 from .socks_proxies import AsyncSocksProxiesResource, SocksProxiesResource
@@ -54,6 +55,8 @@ __all__ = [
     "AsyncSocksProxiesResource",
     "SipUsersResource",
     "AsyncSipUsersResource",
+    "SipAccountsResource",
+    "AsyncSipAccountsResource",
     "FilesResource",
     "AsyncFilesResource",
     "PricingResource",
@@ -130,6 +133,14 @@ class SyncResources:
     def sip_users(self) -> SipUsersResource:
         """SIP accounts of the modems."""
         return SipUsersResource(cast("SyncAPIClient", cast(Any, self)))
+
+    @cached_property
+    def sip_accounts(self) -> SipAccountsResource:
+        """
+        SIP accounts of an integration: people without a Teleleo account who call through chosen modems of the
+        organization from a browser or a SIP client.
+        """
+        return SipAccountsResource(cast("SyncAPIClient", cast(Any, self)))
 
     @cached_property
     def files(self) -> FilesResource:
@@ -220,6 +231,14 @@ class AsyncResources:
     def sip_users(self) -> AsyncSipUsersResource:
         """SIP accounts of the modems."""
         return AsyncSipUsersResource(cast("AsyncAPIClient", cast(Any, self)))
+
+    @cached_property
+    def sip_accounts(self) -> AsyncSipAccountsResource:
+        """
+        SIP accounts of an integration: people without a Teleleo account who call through chosen modems of the
+        organization from a browser or a SIP client.
+        """
+        return AsyncSipAccountsResource(cast("AsyncAPIClient", cast(Any, self)))
 
     @cached_property
     def files(self) -> AsyncFilesResource:

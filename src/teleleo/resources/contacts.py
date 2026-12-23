@@ -50,7 +50,8 @@ class ContactsResource(SyncAPIResource):
           query: Filter by query
           phone: Filter by phone
           email: Filter by a fragment of the email, case-insensitive.
-          phones: Exact phone numbers.
+          phones: Exact phone numbers. A number also matches in its normalised form, as createContact stores it:
+                `+7 (993) 611-51-89` finds the contact with `+79936115189`.
           page: Page number, 0-based.
           limit: Number of items per page, 1 to 1000.
           order_by: Attribute to sort by, sent together with order. One of: contactId, name, phone, email.
@@ -99,8 +100,11 @@ class ContactsResource(SyncAPIResource):
         """
         Create contact.
 
-        Creates a contact. The phone number is normalised to E.164; a number that already belongs to a contact
-        of the account is refused.
+        Creates a contact. The phone number is normalised to E.164: spaces, dashes, brackets, dots and the
+        other formatting are removed, so `+7 (993) 611-51-89` is stored as `+79936115189`; a number that
+        already belongs to a contact of the account is refused, whatever its format. A contact stored before
+        1.10.0 may keep its phone with formatting; such a contact is matched only by the number in the same
+        format.
 
         Args:
           name: Name of the contact; the key is required, the value may be null.
@@ -174,7 +178,8 @@ class ContactsResource(SyncAPIResource):
         """
         Update contact.
 
-        Replaces the contact: phone, name and the set of groups are written as sent.
+        Replaces the contact: name and the set of groups are written as sent, the phone number is normalised
+        as in createContact; a number that already belongs to another contact of the account is refused.
 
         Args:
           contact_id: Identifier in the path
@@ -249,7 +254,9 @@ class ContactsResource(SyncAPIResource):
         """
         Import contacts.
 
-        Bulk creation of contacts from the body; duplicates by phone number are skipped.
+        Bulk creation of contacts from the body. The phone numbers are normalised as in createContact; a row
+        whose number already belongs to a contact of the account or to an earlier row is not created and comes
+        back in errors.
 
         Args:
           data: List of contact rows; keys A/B/C are legacy Excel-column ids (A=name, B=phone, C=email)
@@ -308,7 +315,8 @@ class AsyncContactsResource(AsyncAPIResource):
           query: Filter by query
           phone: Filter by phone
           email: Filter by a fragment of the email, case-insensitive.
-          phones: Exact phone numbers.
+          phones: Exact phone numbers. A number also matches in its normalised form, as createContact stores it:
+                `+7 (993) 611-51-89` finds the contact with `+79936115189`.
           page: Page number, 0-based.
           limit: Number of items per page, 1 to 1000.
           order_by: Attribute to sort by, sent together with order. One of: contactId, name, phone, email.
@@ -357,8 +365,11 @@ class AsyncContactsResource(AsyncAPIResource):
         """
         Create contact.
 
-        Creates a contact. The phone number is normalised to E.164; a number that already belongs to a contact
-        of the account is refused.
+        Creates a contact. The phone number is normalised to E.164: spaces, dashes, brackets, dots and the
+        other formatting are removed, so `+7 (993) 611-51-89` is stored as `+79936115189`; a number that
+        already belongs to a contact of the account is refused, whatever its format. A contact stored before
+        1.10.0 may keep its phone with formatting; such a contact is matched only by the number in the same
+        format.
 
         Args:
           name: Name of the contact; the key is required, the value may be null.
@@ -432,7 +443,8 @@ class AsyncContactsResource(AsyncAPIResource):
         """
         Update contact.
 
-        Replaces the contact: phone, name and the set of groups are written as sent.
+        Replaces the contact: name and the set of groups are written as sent, the phone number is normalised
+        as in createContact; a number that already belongs to another contact of the account is refused.
 
         Args:
           contact_id: Identifier in the path
@@ -507,7 +519,9 @@ class AsyncContactsResource(AsyncAPIResource):
         """
         Import contacts.
 
-        Bulk creation of contacts from the body; duplicates by phone number are skipped.
+        Bulk creation of contacts from the body. The phone numbers are normalised as in createContact; a row
+        whose number already belongs to a contact of the account or to an earlier row is not created and comes
+        back in errors.
 
         Args:
           data: List of contact rows; keys A/B/C are legacy Excel-column ids (A=name, B=phone, C=email)
