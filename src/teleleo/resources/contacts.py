@@ -51,7 +51,7 @@ class ContactsResource(SyncAPIResource):
           phone: Filter by phone
           email: Filter by a fragment of the email, case-insensitive.
           phones: Exact phone numbers. A number also matches in its normalised form, as createContact stores it:
-                `+7 (993) 611-51-89` finds the contact with `+79936115189`.
+                `+1 (202) 555-0143` finds the contact with `+12025550143`.
           page: Page number, 0-based.
           limit: Number of items per page, 1 to 1000.
           order_by: Attribute to sort by, sent together with order. One of: contactId, name, phone, email.
@@ -101,7 +101,7 @@ class ContactsResource(SyncAPIResource):
         Create contact.
 
         Creates a contact. The phone number is normalised to E.164: spaces, dashes, brackets, dots and the
-        other formatting are removed, so `+7 (993) 611-51-89` is stored as `+79936115189`; a number that
+        other formatting are removed, so `+1 (202) 555-0143` is stored as `+12025550143`; a number that
         already belongs to a contact of the account is refused, whatever its format. A contact stored before
         1.10.0 may keep its phone with formatting; such a contact is matched only by the number in the same
         format.
@@ -316,7 +316,7 @@ class AsyncContactsResource(AsyncAPIResource):
           phone: Filter by phone
           email: Filter by a fragment of the email, case-insensitive.
           phones: Exact phone numbers. A number also matches in its normalised form, as createContact stores it:
-                `+7 (993) 611-51-89` finds the contact with `+79936115189`.
+                `+1 (202) 555-0143` finds the contact with `+12025550143`.
           page: Page number, 0-based.
           limit: Number of items per page, 1 to 1000.
           order_by: Attribute to sort by, sent together with order. One of: contactId, name, phone, email.
@@ -366,7 +366,7 @@ class AsyncContactsResource(AsyncAPIResource):
         Create contact.
 
         Creates a contact. The phone number is normalised to E.164: spaces, dashes, brackets, dots and the
-        other formatting are removed, so `+7 (993) 611-51-89` is stored as `+79936115189`; a number that
+        other formatting are removed, so `+1 (202) 555-0143` is stored as `+12025550143`; a number that
         already belongs to a contact of the account is refused, whatever its format. A contact stored before
         1.10.0 may keep its phone with formatting; such a contact is matched only by the number in the same
         format.
